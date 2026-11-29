@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-29T18:59:29.155Z",
+  "generated": "2026-11-29T20:34:19.898Z",
   "mods": {
     "capture": {
       "version": "1.0.1",
@@ -26,19 +26,23 @@
       }
     },
     "currency": {
-      "version": "0.0.0",
+      "version": "1.0.0",
       "name": "Currency converter",
-      "status": "soon",
+      "status": "ready",
       "files": {
-        "mod.json": "b5b2a3ef646e9a3e2296bdcee0d1a8c4583a2c1a68945df2f444f7cd2d831168"
+        "index.js": "eab8e1406c24ad15e0a35f082bc8f8e1d953b9a1d64cc2620514451fe017021b",
+        "mod.json": "5e7f51c3bfb259a316d47eefda6b5e48f8845da0ba5f9dd3d6a90068bef30d15",
+        "popup.html": "55069d1f15c4d3bee3ec7c8ab860ee13aa54f7d668f76284f18129fad03c89a9",
+        "preload.js": "2d9978bfcdec24c837008510c19a535ddbe42b10ab0683188a98c0e53fef9306"
       }
     },
     "downloads": {
-      "version": "0.0.0",
-      "name": "Downloads organizer",
-      "status": "soon",
+      "version": "1.0.0",
+      "name": "Downloads sorter",
+      "status": "ready",
       "files": {
-        "mod.json": "c98bed9cdafa2e194d6ee627fcddeae01c56ddcabec883433b9492b4ee7fcb6c"
+        "index.js": "810367a8827424a85f338590b8e3238f33f4fc01ac36d162e120c5749847996d",
+        "mod.json": "3b8edb0dabce7311f6f42e627db9033067c5d8d0aee063093e38ea4e4486012a"
       }
     },
     "expander": {
@@ -51,51 +55,61 @@
       }
     },
     "focus": {
-      "version": "0.0.0",
+      "version": "1.0.0",
       "name": "Focus mode",
-      "status": "soon",
+      "status": "ready",
       "files": {
-        "mod.json": "183c0a7310dfbb8933a8dd87a53d8097785206c18e490d3dba25fd20ec87c397"
+        "index.js": "cdacd1c0a9c29be791ae1b0cca954565ed2a9393c61a58f83edd573d66c18e87",
+        "mod.json": "0c6464714d2e261f6bab534b34606ae01d45adf969fad7f85e30d2cfb650e611"
       }
     },
     "launcher": {
-      "version": "0.0.0",
+      "version": "1.0.0",
       "name": "Command launcher",
-      "status": "soon",
+      "status": "ready",
       "files": {
-        "mod.json": "128795a0a3737e68d67728ccf57d5642e3b1d666d526f89d542984f56ff92433"
+        "index.js": "9f1d6ad9767f9960195c9cd07a968d02dac7d3bfbea204339523cc1cc8012253",
+        "mod.json": "006965f24243c5e0979380a440bc2cba9db1c3f46ed7bf234b9212a7537a12d8",
+        "popup.html": "a98a15c98a00076a4bd36da09fdbe1978836855b9c204f24b738e25e7bde2ce0",
+        "preload.js": "eaf233fe1286a451a3a1535258cb1a27232ed847b4497770e77bfcc147b17ffc"
       }
     },
     "layouts": {
-      "version": "0.0.0",
+      "version": "1.0.0",
       "name": "Window layouts",
-      "status": "soon",
+      "status": "ready",
       "files": {
-        "mod.json": "ddd61ccddaa102bc8098417d1824df82546e6e9c0a4d208ca8b753ede4ea18ec"
+        "index.js": "f66ace58ca7dffe0acfaed97ebeae4171977989e99c149619758d082b4b00bc6",
+        "mod.json": "6249d9107dd16de40e882cf2e0e860c73fa0ec88166cff9ae822b027ebde9d22"
       }
     },
     "mute": {
-      "version": "0.0.0",
+      "version": "1.0.0",
       "name": "Mic mute",
-      "status": "soon",
+      "status": "ready",
       "files": {
-        "mod.json": "faa9f1d2e36b21ebd4b71bedc1b2fcd105958b2653f9cb888dec36388c0a2580"
+        "index.js": "5f2a091e36ba571aa2fcf5fefb344a0f11ec290b7d0b07f27ba033bf36bb35f6",
+        "mod.json": "f9603ff614f2f4e299e9e0f14c50500afacfe2130a3b1a26728226206ef31bb2"
       }
     },
     "notes": {
-      "version": "0.0.0",
+      "version": "1.0.0",
       "name": "Quick notes",
-      "status": "soon",
+      "status": "ready",
       "files": {
-        "mod.json": "e62278b3c69386bc2c5404ddd0bb88642aa1b0885a4cccccfcdf764e947f504c"
+        "index.js": "75fbb5e1744ad77a604c413ced7a7099f6b9ddafcca43ef09ec895d3d74887a0",
+        "mod.json": "354729fcdb85bf0a9246e77a5a095ed20f786c9650252235d53e3b31df83bbdb",
+        "popup.html": "c73d80ba8ca622fef6d88d6dfdc444b3558b0d7111425747c35c218b7fb7d254",
+        "preload.js": "28a7d60bd0da7e7e99dec624121b9980abbb24c7e22733c9904a48bde967e4af"
       }
     },
     "pin": {
-      "version": "0.0.0",
-      "name": "Always on top",
-      "status": "soon",
+      "version": "1.0.0",
+      "name": "Pin on top",
+      "status": "ready",
       "files": {
-        "mod.json": "8d62c398fb410de60286621c34c703b7d023a5a41fdda460910b235de7d3deec"
+        "index.js": "10d60b5485d35719fceb22c49ab65012d3b76ee0e3abe01b398f1a8e4efb85fa",
+        "mod.json": "625f404eab61b8181848a07355534067af8a112545a4ea1ae0e05de217dd411e"
       }
     },
     "taskbar": {
