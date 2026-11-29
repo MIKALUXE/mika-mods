@@ -1,75 +1,92 @@
-// Generated from the approved design. Animated thumbnails (pure CSS, no GIF files).
-window.THUMBS = {
-  taskbar: `<div style="position:absolute;left:16px;top:14px;width:208px;height:100px;border-radius:6px;background:#1d2027"></div>
-<div style="position:absolute;left:28px;top:30px;width:90px;height:6px;border-radius:3px;background:#3a3f49"></div>
-<div style="position:absolute;left:28px;top:46px;width:140px;height:6px;border-radius:3px;background:#2a2e37"></div>
-<div style="position:absolute;left:28px;top:62px;width:110px;height:6px;border-radius:3px;background:#2a2e37"></div>
-<div style="position:absolute;right:14px;bottom:6px;width:40px;height:5px;border-radius:3px;background:#00aaff;animation:blink 1.6s infinite"></div>
-<div style="position:absolute;left:0;bottom:0;width:240px;height:24px;background:#262a33;border-top:1px solid #343944;animation:slideUp 4s infinite">
-<div style="position:absolute;left:92px;top:6px;width:12px;height:12px;border-radius:3px;background:#00aaff"></div>
-<div style="position:absolute;left:112px;top:6px;width:12px;height:12px;border-radius:3px;background:#3a3f49"></div>
-<div style="position:absolute;left:132px;top:6px;width:12px;height:12px;border-radius:3px;background:#3a3f49"></div>
-</div>`,
-  capture: `<div style="position:absolute;left:16px;top:14px;width:130px;height:100px;border-radius:6px;background:#1d2027"></div>
-<div style="position:absolute;left:154px;top:14px;width:62px;height:100px;border-radius:6px;background:#1d2027"></div>
-<div style="position:absolute;left:28px;top:28px;width:70px;height:6px;border-radius:3px;background:#3a3f49"></div>
-<div style="position:absolute;left:28px;top:44px;width:100px;height:30px;border-radius:4px;background:#262a33"></div>
-<div style="position:absolute;left:16px;top:14px;width:130px;height:100px;box-sizing:border-box;border:2px solid #00aaff;border-radius:6px;background:rgba(0,170,255,0.15);animation:pop 4s infinite"></div>
-<div style="position:absolute;left:16px;top:14px;width:130px;height:100px;border-radius:6px;background:#ffffff;animation:flash 4s infinite"></div>
-<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#ffffff" stroke="#0b0c0f" stroke-width="1.5" style="position:absolute;left:60px;top:70px;--x:18px;--y:-14px;animation:roam 4s infinite"><path d="M5 3l14 8-6 2-3 6z"/></svg>
-<div style="position:absolute;right:8px;top:94px;width:28px;height:28px;border-radius:50%;box-sizing:border-box;border:2px solid #00aaff;background:#1b1e25;box-shadow:0 0 12px rgba(0,170,255,0.5)"></div>`,
-  expander: `<div style="position:absolute;left:20px;top:14px;width:200px;height:122px;border-radius:8px;background:#1d2027"></div>
-<div style="position:absolute;left:34px;top:28px;width:60px;height:5px;border-radius:3px;background:#3a3f49"></div>
-<div style="position:absolute;left:34px;top:46px;height:18px;padding:0 8px;border-radius:5px;background:rgba(0,170,255,0.18);color:#00aaff;font:600 11px/18px 'Segoe UI',system-ui,sans-serif;animation:blink 2s infinite">;rfq</div>
-<div style="position:absolute;left:34px;top:76px;width:150px;height:5px"><div style="height:5px;border-radius:3px;background:#5a606c;animation:grow 4s infinite"></div></div>
-<div style="position:absolute;left:34px;top:88px;width:170px;height:5px"><div style="height:5px;border-radius:3px;background:#4a505c;animation:grow 4s .15s infinite"></div></div>
-<div style="position:absolute;left:34px;top:100px;width:140px;height:5px"><div style="height:5px;border-radius:3px;background:#4a505c;animation:grow 4s .3s infinite"></div></div>
-<div style="position:absolute;left:34px;top:112px;width:90px;height:5px"><div style="height:5px;border-radius:3px;background:#4a505c;animation:grow 4s .45s infinite"></div></div>`,
-  launcher: `<div style="position:absolute;left:30px;top:20px;width:180px;height:32px;border-radius:10px;background:#232731;border:1px solid #343944;box-sizing:border-box;animation:pop 4s infinite">
-<div style="position:absolute;left:10px;top:9px;width:9px;height:9px;border-radius:50%;box-sizing:border-box;border:2px solid #00aaff"></div>
-<div style="position:absolute;left:28px;top:13px;width:110px;height:5px"><div style="height:5px;border-radius:3px;background:#5a606c;animation:grow 4s infinite"></div></div>
-</div>
-<div style="position:absolute;left:30px;top:62px;width:180px;height:22px;border-radius:7px;background:rgba(0,170,255,0.16);animation:pop 4s .3s infinite"></div>
-<div style="position:absolute;left:30px;top:90px;width:180px;height:22px;border-radius:7px;background:#1d2027;animation:pop 4s .45s infinite"></div>
-<div style="position:absolute;left:30px;top:118px;width:180px;height:22px;border-radius:7px;background:#1d2027;animation:pop 4s .6s infinite"></div>`,
-  clipboard: `<div style="position:absolute;left:30px;top:16px;width:180px;height:32px;border-radius:8px;background:#1d2027;border:1px solid #00aaff;box-sizing:border-box;animation:pop 4s infinite"><div style="position:absolute;left:12px;top:13px;width:90px;height:5px;border-radius:3px;background:#5a606c"></div><div style="position:absolute;right:10px;top:10px;width:10px;height:10px;border-radius:50%;background:#00aaff"></div></div>
-<div style="position:absolute;left:30px;top:56px;width:180px;height:32px;border-radius:8px;background:#1d2027;border:1px solid #2a2e37;box-sizing:border-box;animation:pop 4s .25s infinite"><div style="position:absolute;left:12px;top:13px;width:120px;height:5px;border-radius:3px;background:#3a3f49"></div></div>
-<div style="position:absolute;left:30px;top:96px;width:180px;height:32px;border-radius:8px;background:#1d2027;border:1px solid #2a2e37;box-sizing:border-box;animation:pop 4s .5s infinite"><div style="position:absolute;left:12px;top:13px;width:70px;height:5px;border-radius:3px;background:#3a3f49"></div></div>`,
-  currency: `<div style="position:absolute;left:24px;top:14px;width:192px;height:122px;border-radius:10px;background:#1d2027"></div>
-<div style="position:absolute;left:42px;top:30px;font:600 12px/14px 'Segoe UI',system-ui,sans-serif;color:#aab0bb">USD</div>
-<div style="position:absolute;left:96px;top:34px;width:100px;height:7px"><div style="height:7px;border-radius:4px;background:#00aaff;animation:grow 4s infinite"></div></div>
-<div style="position:absolute;left:42px;top:64px;font:600 12px/14px 'Segoe UI',system-ui,sans-serif;color:#aab0bb">ILS</div>
-<div style="position:absolute;left:96px;top:68px;width:100px;height:7px"><div style="height:7px;border-radius:4px;background:#5a606c;animation:grow 4s .2s infinite"></div></div>
-<div style="position:absolute;left:42px;top:98px;font:600 12px/14px 'Segoe UI',system-ui,sans-serif;color:#aab0bb">CNY</div>
-<div style="position:absolute;left:96px;top:102px;width:100px;height:7px"><div style="height:7px;border-radius:4px;background:#5a606c;animation:grow 4s .4s infinite"></div></div>`,
-  focus: `<div style="position:absolute;left:85px;top:20px;width:70px;height:70px;border-radius:50%;box-sizing:border-box;border:4px solid #2a2e37"></div>
-<div style="position:absolute;left:85px;top:20px;width:70px;height:70px;border-radius:50%;box-sizing:border-box;border:4px solid transparent;border-top-color:#00aaff;animation:spin 4s linear infinite"></div>
-<div style="position:absolute;left:85px;top:47px;width:70px;text-align:center;font:600 16px/16px 'Segoe UI',system-ui,sans-serif;color:#e8eaee">25:00</div>
-<div style="position:absolute;left:44px;top:106px;width:72px;height:16px;border-radius:8px;background:#232731"><div style="position:absolute;left:8px;top:5px;width:6px;height:6px;border-radius:50%;background:#00aaff"></div><div style="position:absolute;left:20px;top:6px;width:40px;height:4px;border-radius:2px;background:#3a3f49"></div></div>
-<div style="position:absolute;left:124px;top:106px;width:72px;height:16px;border-radius:8px;background:#232731"><div style="position:absolute;left:8px;top:5px;width:6px;height:6px;border-radius:50%;background:#00aaff"></div><div style="position:absolute;left:20px;top:6px;width:40px;height:4px;border-radius:2px;background:#3a3f49"></div></div>`,
-  downloads: `<div style="position:absolute;left:158px;top:20px;width:60px;height:28px;border-radius:6px;background:#1d2027;border:1px solid #2a2e37;box-sizing:border-box"><div style="margin:10px 0 0 8px;width:28px;height:4px;border-radius:2px;background:#3a3f49"></div></div>
-<div style="position:absolute;left:158px;top:60px;width:60px;height:28px;border-radius:6px;background:#1d2027;border:1px solid #00aaff;box-sizing:border-box"><div style="margin:10px 0 0 8px;width:28px;height:4px;border-radius:2px;background:#3a3f49"></div></div>
-<div style="position:absolute;left:158px;top:100px;width:60px;height:28px;border-radius:6px;background:#1d2027;border:1px solid #2a2e37;box-sizing:border-box"><div style="margin:10px 0 0 8px;width:28px;height:4px;border-radius:2px;background:#3a3f49"></div></div>
-<div style="position:absolute;left:30px;top:24px;width:16px;height:20px;border-radius:3px;background:#4a505c;--x:122px;--y:0px;animation:drop 4s infinite"></div>
-<div style="position:absolute;left:30px;top:50px;width:16px;height:20px;border-radius:3px;background:#00aaff;--x:122px;--y:4px;animation:drop 4s .2s infinite"></div>
-<div style="position:absolute;left:30px;top:76px;width:16px;height:20px;border-radius:3px;background:#5a606c;--x:122px;--y:28px;animation:drop 4s .4s infinite"></div>
-<div style="position:absolute;left:30px;top:102px;width:16px;height:20px;border-radius:3px;background:#3a3f49;--x:122px;--y:-38px;animation:drop 4s .6s infinite"></div>`,
-  notes: `<div style="position:absolute;left:16px;top:14px;width:208px;height:122px;border-radius:6px;background:#1d2027"></div>
-<div style="position:absolute;left:28px;top:28px;width:80px;height:6px;border-radius:3px;background:#3a3f49"></div>
-<div style="position:absolute;left:28px;top:44px;width:60px;height:6px;border-radius:3px;background:#2a2e37"></div>
-<div style="position:absolute;left:112px;top:30px;width:100px;height:84px;border-radius:6px;background:#e9c46a;box-shadow:0 8px 18px rgba(0,0,0,0.4);animation:pop 4s infinite"></div>
-<div style="position:absolute;left:124px;top:46px;width:76px;height:5px"><div style="height:5px;border-radius:3px;background:#7a6a2f;animation:grow 4s .2s infinite"></div></div>
-<div style="position:absolute;left:124px;top:60px;width:66px;height:5px"><div style="height:5px;border-radius:3px;background:#7a6a2f;animation:grow 4s .35s infinite"></div></div>
-<div style="position:absolute;left:124px;top:74px;width:46px;height:5px"><div style="height:5px;border-radius:3px;background:#7a6a2f;animation:grow 4s .5s infinite"></div></div>`,
-  layouts: `<div style="position:absolute;left:16px;top:14px;width:100px;height:122px;box-sizing:border-box;border:1.5px solid #00aaff;border-radius:6px;background:rgba(0,170,255,0.13);animation:pop 4s infinite"></div>
-<div style="position:absolute;left:124px;top:14px;width:100px;height:58px;box-sizing:border-box;border:1.5px solid #00aaff;border-radius:6px;background:rgba(0,170,255,0.13);animation:pop 4s .2s infinite"></div>
-<div style="position:absolute;left:124px;top:78px;width:100px;height:58px;box-sizing:border-box;border:1.5px solid #00aaff;border-radius:6px;background:rgba(0,170,255,0.13);animation:pop 4s .4s infinite"></div>`,
-  mute: `<div style="position:absolute;left:90px;top:28px;width:60px;height:60px;border-radius:50%;box-sizing:border-box;border:2px solid #00aaff;animation:pulse 2s infinite"></div>
-<div style="position:absolute;left:90px;top:28px;width:60px;height:60px;border-radius:50%;box-sizing:border-box;border:2px solid #00aaff;background:#1b1e25;display:flex;align-items:center;justify-content:center">
-<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#00aaff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
-</div>
-<div style="position:absolute;left:118px;top:24px;width:3px;height:68px;border-radius:2px;background:#ff5d5d;transform:rotate(45deg);animation:blink 2s infinite"></div>
-<div style="position:absolute;left:70px;top:108px;width:100px;height:6px;border-radius:3px;background:#2a2e37"></div>`,
-  pin: `<div style="position:absolute;left:20px;top:20px;width:130px;height:90px;border-radius:6px;background:#1d2027;--x:70px;--y:20px;animation:roam 4s infinite"><div style="margin:14px 0 0 12px;width:60px;height:5px;border-radius:3px;background:#3a3f49"></div></div>
-<div style="position:absolute;left:96px;top:44px;width:122px;height:86px;box-sizing:border-box;border:1.5px solid #00aaff;border-radius:6px;background:#262a33"><div style="margin:14px 0 0 12px;width:56px;height:5px;border-radius:3px;background:#5a606c"></div><div style="margin:10px 0 0 12px;width:80px;height:5px;border-radius:3px;background:#3a3f49"></div><div style="position:absolute;right:8px;top:8px;width:9px;height:9px;border-radius:50%;background:#00aaff;animation:blink 1.6s infinite"></div></div>`,
-};
+// Animated thumbnails: pure CSS/SVG, no GIF files. One distinct scene per mod.
+(() => {
+  const box = (l, t, w, h, bg, x = '') => `<div style="position:absolute;left:${l}px;top:${t}px;width:${w}px;height:${h}px;background:${bg};${x}"></div>`;
+  const line = (l, t, w, bg = '#2a2e37', x = '') => box(l, t, w, 6, bg, `border-radius:3px;${x}`);
+  const txt = (l, t, s, c, size = 11, x = '') => `<div style="position:absolute;left:${l}px;top:${t}px;font:600 ${size}px 'Segoe UI',sans-serif;color:${c};white-space:nowrap;${x}">${s}</div>`;
+  const key = (l, t, s, c) => `<div style="position:absolute;left:${l}px;top:${t}px;font:600 9px 'Segoe UI',sans-serif;color:${c};border:1px solid ${c};border-radius:4px;padding:2px 5px;opacity:.85">${s}</div>`;
+  const appWin = (l = 16, t = 14, w = 208, h = 100) => box(l, t, w, h, '#1d2027', 'border-radius:6px');
+
+  const T = {};
+
+  T.taskbar = appWin() + line(28, 30, 90, '#3a3f49') + line(28, 46, 140) + line(28, 62, 110)
+    + box(176, 138, 50, 5, '#00aaff', 'border-radius:3px;animation:blink 1.6s infinite')
+    + `<div style="position:absolute;left:0;bottom:0;width:240px;height:24px;background:#262a33;border-top:1px solid #343944;animation:slideUp 4s infinite">`
+    + box(92, 6, 12, 12, '#00aaff', 'border-radius:3px') + box(112, 6, 12, 12, '#3a3f49', 'border-radius:3px') + box(132, 6, 12, 12, '#3a3f49', 'border-radius:3px') + `</div>`;
+
+  T.capture = box(0, 0, 240, 150, '#161a21') + appWin(14, 14, 130, 100) + appWin(152, 14, 74, 100)
+    + line(26, 28, 70, '#3a3f49') + line(26, 44, 100) + line(26, 60, 84) + box(26, 78, 100, 26, '#262b35', 'border-radius:4px')
+    + `<div style="position:absolute;left:20px;top:22px;--w:120px;--h:90px;border:2px solid #ff5d8f;background:rgba(255,93,143,.14);border-radius:3px;box-shadow:0 0 14px rgba(255,93,143,.5);animation:selBox 4s infinite"></div>`
+    + box(0, 0, 240, 150, '#fff', 'opacity:0;animation:flash 4s infinite')
+    + `<div style="position:absolute;right:10px;bottom:10px;padding:4px 9px;border-radius:12px;background:#ff5d8f;color:#1a0a10;font:700 10px 'Segoe UI',sans-serif;animation:fadeIn 4s infinite">Saved</div>`
+    + `<div style="position:absolute;right:14px;top:14px;width:26px;height:26px;border-radius:50%;border:2px solid #ff5d8f;box-sizing:border-box"></div>${box(22, 22, 0, 0, 'transparent')}`
+    + `<div style="position:absolute;right:21px;top:21px;width:12px;height:12px;border-radius:50%;background:#ff5d8f;opacity:.7"></div>`;
+
+  T.expander = appWin(16, 16, 208, 118) + box(16, 16, 208, 20, '#232731', 'border-radius:6px 6px 0 0') + line(26, 23, 60, '#3a3f49')
+    + line(28, 48, 120, '#2e333d')
+    + txt(28, 62, ';rfq', '#3ddc97', 14, "font-family:Consolas,monospace;animation:fadeSwap 4.5s infinite")
+    + `<div style="position:absolute;left:62px;top:63px;width:2px;height:14px;background:#3ddc97;animation:cursorBlink .9s infinite,fadeSwap 4.5s infinite"></div>`
+    + `<div style="position:absolute;left:28px;top:62px;animation:fadeIn 4.5s infinite">`
+    + txt(0, 0, 'Hello, please quote', '#e8eaee', 10.5) + txt(0, 15, '500 pcs, MOQ and lead', '#aab0bb', 10.5) + txt(0, 30, 'time. Thank you.', '#aab0bb', 10.5) + `</div>`
+    + key(172, 112, 'SPACE', '#3ddc97');
+
+  T.launcher = box(0, 0, 240, 150, '#14171d') + box(24, 22, 192, 32, '#1f232c', 'border-radius:16px;border:1.5px solid #a78bfa;box-shadow:0 0 18px rgba(167,139,250,.35)')
+    + `<div style="position:absolute;left:40px;top:32px;width:12px;height:12px;border:2px solid #a78bfa;border-radius:50%;box-sizing:border-box"></div>`
+    + `<div style="position:absolute;left:62px;top:35px;height:6px;--w:70px;border-radius:3px;background:#e8eaee;animation:typeW 4s infinite"></div>`
+    + key(166, 33, 'ALT+SPACE', '#a78bfa')
+    + `<div style="position:absolute;left:24px;top:64px;width:192px;animation:fadeIn 4s infinite">`
+    + box(0, 0, 192, 22, 'rgba(167,139,250,.2)', 'border-radius:8px;animation:hiMove 4s infinite;transform-origin:0 0;height:22px')
+    + [0, 26, 52].map((y, i) => box(8, y + 8, 6, 6, ['#a78bfa', '#00aaff', '#3ddc97'][i], 'border-radius:2px') + line(24, y + 8, [90, 120, 70][i], '#3a3f49')).join('') + `</div>`;
+
+  T.clipboard = box(0, 0, 240, 150, '#14171d')
+    + box(18, 18, 100, 112, '#1d2027', 'border-radius:8px;border:1px solid #2a2e37') + line(28, 30, 70, '#3a3f49') + line(28, 44, 80) + line(28, 58, 56)
+    + `<div style="position:absolute;left:104px;top:26px;width:122px;height:106px;border-radius:10px;background:#20242d;border:1px solid #ffb84d;box-shadow:0 10px 24px rgba(0,0,0,.5);animation:pop 4s infinite">`
+    + box(8, 8, 106, 14, '#14171d', 'border-radius:7px') + box(8, 28, 106, 22, 'rgba(255,184,77,.24)', 'border-radius:6px;animation:hiMove 4s infinite;transform:none')
+    + [0, 1, 2].map((i) => line(16, 35 + i * 26, [70, 86, 56][i], i === 1 ? '#ffb84d' : '#454b57')).join('') + `</div>`
+    + key(24, 124, 'CTRL+SHIFT+V', '#ffb84d');
+
+  T.currency = box(0, 0, 240, 150, '#14171d') + box(20, 18, 200, 36, '#1f232c', 'border-radius:10px;border:1px solid #e9c46a')
+    + txt(32, 26, '250', '#e8eaee', 18) + txt(76, 31, 'USD', '#e9c46a', 12)
+    + [['₪', '912.50', 'ILS'], ['¥', '1,790.00', 'CNY'], ['€', '231.40', 'EUR']].map((r, i) =>
+      `<div style="position:absolute;left:20px;top:${64 + i * 28}px;width:200px;height:22px;border-radius:7px;background:#1b1f27;opacity:0;animation:fadeIn 4s infinite;animation-delay:${i * .15}s">`
+      + txt(10, 3, r[0], '#e9c46a', 13) + txt(34, 4, r[1], '#e8eaee', 12) + txt(160, 5, r[2], '#8b919c', 10) + `</div>`).join('');
+
+  T.focus = box(0, 0, 240, 150, '#12151a')
+    + `<svg style="position:absolute;left:70px;top:14px" width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="28" fill="none" stroke="#262a33" stroke-width="7"/>`
+    + `<circle cx="50" cy="50" r="28" fill="none" stroke="#ff7a59" stroke-width="7" stroke-linecap="round" stroke-dasharray="176" stroke-dashoffset="176" transform="rotate(-90 50 50)" style="animation:ring 5s linear infinite"/></svg>`
+    + txt(92, 53, '25:00', '#e8eaee', 15) + txt(96, 118, 'FOCUS', '#ff7a59', 10, 'letter-spacing:.18em')
+    + box(0, 140, 240, 10, '#1b1f27', 'opacity:.9') + txt(8, 134, '', '#fff') + `<div style="position:absolute;right:8px;top:8px;width:7px;height:7px;border-radius:50%;background:#ff7a59;animation:blink 1.2s infinite"></div>`;
+
+  T.downloads = box(0, 0, 240, 150, '#14171d')
+    + [['#4dd4ff', 22, 'DOCS'], ['#ffb84d', 90, 'IMAGES'], ['#a78bfa', 158, 'SETUP']].map((f) =>
+      box(f[1], 92, 60, 40, '#1d2027', `border-radius:6px;border:1px solid ${f[0]}`) + box(f[1], 86, 26, 8, f[0], 'border-radius:4px 4px 0 0;opacity:.9') + txt(f[1] + 8, 107, f[2], f[0], 9.5)).join('')
+    + [['#4dd4ff', 36, 0], ['#ffb84d', 104, 1.2], ['#a78bfa', 172, 2.2]].map((f) =>
+      `<div style="position:absolute;left:${f[1]}px;top:18px;width:26px;height:32px;border-radius:4px;background:${f[0]};--y:46px;opacity:0;animation:fall 4.5s infinite,fallOut 4.5s infinite;animation-delay:${f[2]}s"><div style="margin:8px 5px;height:3px;background:rgba(0,0,0,.35)"></div><div style="margin:5px;height:3px;background:rgba(0,0,0,.25)"></div></div>`).join('');
+
+  T.notes = box(0, 0, 240, 150, '#161a21') + appWin(14, 14, 212, 118) + line(26, 28, 100, '#3a3f49') + line(26, 44, 150) + line(26, 60, 120)
+    + `<div style="position:absolute;left:70px;top:44px;width:140px;height:90px;border-radius:8px;background:#ffd166;box-shadow:0 12px 26px rgba(0,0,0,.55);animation:cardIn 4.5s infinite">`
+    + box(0, 0, 140, 16, 'rgba(0,0,0,.12)', 'border-radius:8px 8px 0 0')
+    + `<div style="position:absolute;left:12px;top:28px;height:5px;--w:100px;border-radius:3px;background:#5a4210;animation:typeW 4.5s infinite"></div>`
+    + `<div style="position:absolute;left:12px;top:44px;height:5px;--w:70px;border-radius:3px;background:#7a5a18;animation:typeW 4.5s infinite;animation-delay:.3s"></div>`
+    + `<div style="position:absolute;left:12px;top:60px;height:5px;--w:84px;border-radius:3px;background:#7a5a18;animation:typeW 4.5s infinite;animation-delay:.6s"></div></div>`;
+
+  T.layouts = box(0, 0, 240, 150, '#12151a')
+    + box(10, 10, 110, 130, 'rgba(124,156,255,.16)', 'border-radius:6px;border:1.5px dashed #7c9cff;animation:snapZone 4.5s infinite')
+    + box(126, 10, 104, 62, '#1b1f27', 'border-radius:6px;border:1px dashed #333945') + box(126, 78, 104, 62, '#1b1f27', 'border-radius:6px;border:1px dashed #333945')
+    + `<div style="position:absolute;border-radius:6px;background:#7c9cff;box-shadow:0 8px 20px rgba(0,0,0,.5);animation:dragSnap 4.5s infinite">${box(6, 6, 30, 5, 'rgba(0,0,0,.35)', 'border-radius:3px')}</div>`
+    + key(150, 122, 'SHIFT+DRAG', '#7c9cff');
+
+  const bars = [0, .15, .3, .1, .25, .05, .2].map((d, i) => box(78 + i * 12, 100, 6, 26, '#ff5d5d', `border-radius:3px;transform-origin:50% 100%;animation:bar .9s ease-in-out infinite;animation-delay:${d}s;top:${98 - 0}px`)).join('');
+  T.mute = box(0, 0, 240, 150, '#14171d')
+    + `<svg style="position:absolute;left:92px;top:14px" width="56" height="70" viewBox="0 0 56 70"><rect x="18" y="4" width="20" height="36" rx="10" fill="#e8eaee"/><path d="M8 32a20 20 0 0 0 40 0M28 52v10M18 64h20" stroke="#e8eaee" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`
+    + `<div style="position:absolute;left:84px;top:6px;width:72px;height:80px;opacity:0;animation:muteOn 4s infinite"><svg width="72" height="80" viewBox="0 0 72 80"><circle cx="36" cy="40" r="34" fill="rgba(255,93,93,.22)"/><path d="M14 66L58 14" stroke="#ff5d5d" stroke-width="6" stroke-linecap="round"/></svg></div>`
+    + `<div style="animation:unmuteOn 4s infinite">${[0, .15, .3, .1, .25, .05, .2].map((d, i) => box(78 + i * 12, 100, 6, 28, '#3ddc97', `border-radius:3px;transform-origin:50% 100%;animation:bar .9s ease-in-out infinite;animation-delay:${d}s`)).join('')}</div>`
+    + txt(96, 132, 'MUTED', '#ff5d5d', 10, 'letter-spacing:.2em;opacity:0;animation:muteOn 4s infinite') + key(160, 8, 'CTRL+ALT+M', '#8b919c');
+
+  T.pin = box(0, 0, 240, 150, '#12151a')
+    + `<div style="position:absolute;left:14px;top:14px;width:150px;height:110px;border-radius:7px;background:#232731;border:1px solid #333945;box-shadow:0 6px 16px rgba(0,0,0,.4);animation:bobBig 4.5s infinite">${box(10, 12, 100, 6, '#454b57', 'border-radius:3px')}${box(10, 30, 120, 6, '#3a3f49', 'border-radius:3px')}${box(10, 46, 80, 6, '#3a3f49', 'border-radius:3px')}</div>`
+    + `<div style="position:absolute;left:110px;top:56px;width:112px;height:76px;border-radius:7px;background:#1a2733;border:1.5px solid #00aaff;box-shadow:0 10px 24px rgba(0,170,255,.3)">`
+    + box(10, 12, 60, 6, '#00aaff', 'border-radius:3px') + box(10, 28, 80, 5, '#34506a', 'border-radius:3px') + box(10, 42, 54, 5, '#34506a', 'border-radius:3px')
+    + `<svg style="position:absolute;right:-8px;top:-10px;animation:tick 2s infinite" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#00aaff"/><path d="M8 6h6l-1 5 2 2H7l2-2z M11 13v4" stroke="#04121a" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg></div>`;
+
+  window.THUMBS = T;
+})();
