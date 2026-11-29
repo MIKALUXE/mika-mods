@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:#15181d;color:#e8eaee;font:13px 'Segoe UI',sans-serif;-webkit-user-select:none;overflow:hidden}
+body{border:1px solid #2f343d;border-radius:14px;box-sizing:border-box;padding:16px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:14px;font-weight:700}
+#left{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;color:#00aaff;text-align:center;padding:6px 0}
+#sub{text-align:center;color:#8b919c;font-size:12px;margin-top:-8px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{border:1px solid #2f343d;background:#0f1115;color:#cfd4dc;border-radius:9px;padding:10px;cursor:pointer;font:inherit;font-weight:600}
+button:hover{color:#fff;border-color:#00aaff}
+.c{display:flex;gap:8px}.c input{flex:1;min-width:0;background:#0f1115;border:1px solid #22262d;color:#e8eaee;border-radius:9px;padding:9px 10px;outline:none;font:inherit}.c input:focus{border-color:#00aaff}
+#cancel{border-color:#6b2f2f;color:#ff8a8a}#cancel:hover{border-color:#ff5c5c;color:#fff}
+.hide{display:none}
+</style></head><body>
+<h1>Power-off timer</h1>
+<div id="idle">
+ <div class="g"><button data-m="30">30 min</button><button data-m="60">1 hour</button><button data-m="120">2 hours</button><button data-m="180">3 hours</button></div>
+ <div class="c" style="margin-top:8px"><input id="min" type="number" min="1" max="1440" placeholder="Minutes"><button id="go">Start</button></div>
+</div>
+<div id="run" class="hide"><div id="left">00:00:00</div><div id="sub"></div><button id="cancel" style="width:100%;margin-top:10px">Cancel timer</button></div>
+<script>
+const $=(i)=>document.getElementById(i);let end=0,iv=null;
+const fmt=(ms)=>{const s=Math.max(0,Math.round(ms/1000));return [Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(n=>String(n).padStart(2,'0')).join(':')};
+const draw=()=>{const l=end-Date.now();$('left').textContent=fmt(l);$('sub').textContent='Computer turns off at '+new Date(end).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})};
+const show=(e)=>{end=e;clearInterval(iv);$('idle').classList.toggle('hide',!!e);$('run').classList.toggle('hide',!e);if(e){draw();iv=setInterval(draw,1000)}};
+const load=async()=>{const s=await pt.state();show(s.end)};
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=async()=>{const s=await pt.set(Number(b.dataset.m));show(s.end)});
+$('go').onclick=async()=>{const m=Number($('min').value);if(m>=1&&m<=1440){const s=await pt.set(m);show(s.end)}};
+$('min').onkeydown=(e)=>{if(e.key==='Enter')$('go').click()};
+$('cancel').onclick=async()=>{await pt.cancel();show(0)};
+document.onkeydown=(e)=>{if(e.key==='Escape')pt.close()};
+load();window.addEventListener('focus',load);
+</script></body></html>

@@ -1,0 +1,32 @@
+{
+  "id": "shutdown",
+  "name": "Power-off timer",
+  "version": "1.0.0",
+  "tag": "Power",
+  "tagline": "Turn the computer off after 1 hour, 2 hours, or any time you pick",
+  "runs": "Starts when you press the hotkey",
+  "hotkey": "Ctrl + Alt + P",
+  "type": "module",
+  "entry": "index.js",
+  "bullets": [
+    "Pick 30 minutes, 1 hour, 2 hours, 3 hours, or your own time",
+    "Shows the time left, and you can cancel any time",
+    "A warning appears one minute before the power-off"
+  ],
+  "steps": [
+    "Press Ctrl + Alt + P",
+    "Choose how long to wait",
+    "Cancel from the same window if you change your mind"
+  ],
+  "permissions": [
+    "Turns the computer off when the timer ends"
+  ],
+  "settings": [
+    {
+      "id": "hotkey",
+      "label": "Hotkey",
+      "type": "text",
+      "default": "Control+Alt+P"
+    }
+  ]
+}

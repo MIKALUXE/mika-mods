@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-29T20:34:19.898Z",
+  "generated": "2026-11-29T23:45:54.940Z",
   "mods": {
     "capture": {
       "version": "1.0.1",
@@ -110,6 +110,17 @@
       "files": {
         "index.js": "10d60b5485d35719fceb22c49ab65012d3b76ee0e3abe01b398f1a8e4efb85fa",
         "mod.json": "625f404eab61b8181848a07355534067af8a112545a4ea1ae0e05de217dd411e"
+      }
+    },
+    "shutdown": {
+      "version": "1.0.0",
+      "name": "Power-off timer",
+      "status": "ready",
+      "files": {
+        "index.js": "6db2f9c5ddba3224eeb2cb3198592d01df1f71aee64681c3bbf20a9e56a762e4",
+        "mod.json": "f02d66816457699cf4f304ddfded6b9631d76aef7c21f1755ed082cf011901b8",
+        "popup.html": "be168d918a024532c1d7360566b00579eb02c9f46f3bff3ca992ecc60674fbba",
+        "preload.js": "675461e9bcc047623792a8c14b38b6d2aa340641a7e93fad32e2f61214af307e"
       }
     },
     "taskbar": {

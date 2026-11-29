@@ -62,6 +62,10 @@
     + [['#4dd4ff', 36, 0], ['#ffb84d', 104, 1.2], ['#a78bfa', 172, 2.2]].map((f) =>
       `<div style="position:absolute;left:${f[1]}px;top:18px;width:26px;height:32px;border-radius:4px;background:${f[0]};--y:46px;opacity:0;animation:fall 4.5s infinite,fallOut 4.5s infinite;animation-delay:${f[2]}s"><div style="margin:8px 5px;height:3px;background:rgba(0,0,0,.35)"></div><div style="margin:5px;height:3px;background:rgba(0,0,0,.25)"></div></div>`).join('');
 
+  T.shutdown = box(0, 0, 240, 150, '#14171d')
+    + `<svg style="position:absolute;left:70px;top:14px" width="100" height="100" viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="#2a2f38" stroke-width="7"/><circle cx="50" cy="50" r="34" fill="none" stroke="#ff5c5c" stroke-width="7" stroke-linecap="round" stroke-dasharray="214" stroke-dashoffset="214" transform="rotate(-90 50 50)" style="animation:ring 5s linear infinite"/><path d="M50 32v18" stroke="#e8eaee" stroke-width="6" stroke-linecap="round"/><path d="M39 40a16 16 0 1 0 22 0" fill="none" stroke="#e8eaee" stroke-width="6" stroke-linecap="round"/></svg>`
+    + txt(84, 128, '02:00:00', '#ff8a8a', 12) + `<div style="position:absolute;right:8px;top:8px;font:700 9px sans-serif;color:#8b919c;border:1px solid #2f343d;border-radius:5px;padding:2px 6px">CTRL+ALT+P</div>`;
+
   T.notes = box(0, 0, 240, 150, '#161a21') + appWin(14, 14, 212, 118) + line(26, 28, 100, '#3a3f49') + line(26, 44, 150) + line(26, 60, 120)
     + `<div style="position:absolute;left:70px;top:44px;width:140px;height:90px;border-radius:8px;background:#ffd166;box-shadow:0 12px 26px rgba(0,0,0,.55);animation:cardIn 4.5s infinite">`
     + box(0, 0, 140, 16, 'rgba(0,0,0,.12)', 'border-radius:8px 8px 0 0')
