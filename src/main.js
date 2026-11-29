@@ -31,6 +31,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 1020, minHeight: 640,
     backgroundColor: '#0f1115', title: 'MIKA Mods', autoHideMenuBar: true,
+    ...(process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: { color: '#0f1115', symbolColor: '#9aa4b2', height: 40 } } : {}),
     icon: iconPath('icon.png'),
     show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }

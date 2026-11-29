@@ -1,7 +1,7 @@
 {
   "name": "mika-mods",
   "productName": "MIKA Mods",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Manage your own Windows mods from one place",
   "main": "src/main.js",
   "author": "MIKALUXE",

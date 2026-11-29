@@ -30,7 +30,12 @@
     try { await fn(); } catch (e) { toast(e.message || String(e)); }
     S.busy[id] = false; await load();
   }
-  function toast(msg) { S.updMsg = msg; render(); }
+  function toast(msg) {
+    let t = document.getElementById('toast');
+    if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2800);
+  }
 
   // ---------- shared pieces ----------
   function toggle(on, attrs, disabled) { return `<button class="switch" aria-pressed="${!!on}" ${disabled ? 'disabled' : ''} ${attrs}></button>`; }
@@ -79,7 +84,6 @@
     else if (u && (u.state === 'available' || u.state === 'downloading')) h += `<div class="banner accent"><span>Downloading MIKA Mods ${esc(u.version || '')}…</span></div>`;
     const ups = S.mods.filter((m) => m.update);
     if (ups.length) h += `<div class="banner accent"><span>${ups.length} mod update${ups.length > 1 ? 's' : ''} available: ${ups.map((m) => esc(m.name)).join(', ')}</span><button class="btn small primary" data-act="updateAll" ${S.busy.__all ? 'disabled' : ''}>${S.busy.__all ? 'Updating…' : 'Update all'}</button></div>`;
-    if (S.updMsg) h += `<div class="banner"><span>${esc(S.updMsg)}</span><button class="btn small" data-act="clearMsg">OK</button></div>`;
     return h;
   }
 
@@ -176,7 +180,8 @@
     if (u && (u.state === 'downloaded' || u.state === 'ready')) return { k: 'ready', tip: `Update ${u.version || ''} ready: click to restart and update` };
     if (S.mods.some((m) => m.update)) return { k: 'mods', tip: 'Mod updates available: click to update' };
     if (u && (u.state === 'available' || u.state === 'downloading')) return { k: 'busy', tip: 'Downloading update…' };
-    if (S.busy.__all || S.busy.__check || (u && u.state === 'checking')) return { k: 'busy', tip: 'Checking…' };
+    if (S.busy.__all) return { k: 'busy', tip: 'Updating…' };
+    if (S.busy.__check || (u && u.state === 'checking')) return { k: 'spin', tip: 'Checking…' };
     if (u && u.state === 'error') return { k: 'none', tip: 'Update check failed: ' + (u.message || 'unknown error') };
     return { k: 'none', tip: 'Up to date. Click to check for updates' };
   }
@@ -187,8 +192,9 @@
       const tag = st.k === 'ready' ? (u.version ? 'v' + esc(u.version) : 'new') : (S.mods.filter((m) => m.update).length + ' mod' + (S.mods.filter((m) => m.update).length === 1 ? '' : 's'));
       return `<button class="upd-pill ${st.k}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">${arrow}<span>Update</span><b>${tag}</b></button>`;
     }
-    if (st.k === 'busy') return `<button class="upd-pill busy" disabled title="${esc(st.tip)}">${arrow}<span>${S.busy.__all ? 'Updating…' : 'Checking…'}</span></button>`;
-    return `<button class="upd-ghost" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">${arrow}</button>`;
+    if (st.k === 'busy') return `<button class="upd-pill busy" disabled title="${esc(st.tip)}">${arrow}<span>${S.busy.__all ? 'Updating…' : 'Downloading…'}</span></button>`;
+    const refresh = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
+    return `<button class="upd-ghost ${st.k === 'spin' ? 'spin' : ''}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">${refresh}</button>`;
   }
 
   function render() {
@@ -202,7 +208,7 @@
       <div class="nav">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</div><div class="spacer"></div>
       <div class="status-card"><div class="row" style="border:0;padding:0"><span class="dot ${running && !S.paused ? '' : 'off'}"></span>${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</div>
       <button class="btn small" style="width:100%" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}">${S.paused ? 'Resume all' : 'Pause all'}</button></div>
-    </aside><main class="main">${page}</main><div class="upd-slot">${updateIcon()}</div></div>`;
+    </aside><main class="main">${page}</main><div class="topbar"><div class="upd-slot">${updateIcon()}</div></div></div>`;
     const main = document.querySelector('.main'); if (main) main.scrollTop = keepScroll;
     document.querySelectorAll('.thumb-wrap, .mini-thumb').forEach((w) => {
       const t = w.querySelector('.thumb'); if (!t) return;
@@ -246,7 +252,7 @@
     const el = e.target.closest('[data-act]'); if (!el) return;
     const id = el.dataset.id; const a = el.dataset.act;
     switch (a) {
-      case 'nav': S.page = id; S.updMsg = ''; return render();
+      case 'nav': S.page = id; return render();
       case 'profile': S.profile = id; S.page = 'profile'; return render();
       case 'select': S.sel = id; return render();
       case 'filter': S.filter = el.dataset.v; return render();
@@ -261,18 +267,22 @@
       case 'pauseAll': await mm.pauseAll(); return load();
       case 'resumeAll': S.info.safeModeNotice = false; await mm.resumeAll(); return load();
       case 'dismissSafe': S.info.safeModeNotice = false; return render();
-      case 'clearMsg': S.updMsg = ''; return render();
-      case 'installApp': return mm.installAppUpdate();
+            case 'installApp': return mm.installAppUpdate();
       case 'quickUpdate': {
         const st = updateState();
         if (st.k === 'ready') return mm.installAppUpdate();
         if (st.k === 'mods') { S.busy.__all = true; render(); const r = await mm.updateAll(); S.busy.__all = false; await load(); toast(r.ok ? 'Mods updated.' : 'Update failed: ' + r.error); return; }
-        if (st.k === 'busy') return;
+        if (st.k === 'busy' || st.k === 'spin') return;
         S.busy.__check = true; render();
-        try { mm.checkAppUpdate(); } catch (err) { /* ignore */ }
-        const r = await mm.checkUpdates(); S.busy.__check = false; await load();
-        const has = r.ok && Object.keys(r.updates || {}).length;
-        toast(!r.ok ? 'Could not check for updates: ' + r.error : has ? 'Mod updates found. Click the icon to install.' : 'Checking the app for updates… the icon lights up if one is found.');
+        const t0 = Date.now();
+        const [ar, r] = await Promise.all([mm.checkAppUpdate().catch(() => null), mm.checkUpdates().catch((e) => ({ ok: false, error: String(e) }))]);
+        const wait = 800 - (Date.now() - t0); if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+        S.busy.__check = false; await load();
+        const hasMods = r && r.ok && Object.keys(r.updates || {}).length;
+        const as = ar && ar.state;
+        if (hasMods || as === 'downloading' || as === 'ready' || as === 'available') { render(); return; }
+        if (as === 'error' || (r && !r.ok)) { toast("Couldn't check for updates"); return; }
+        toast("You're up to date");
         return;
       }
       case 'checkApp': { const r = await mm.checkAppUpdate(); toast(r && r.message ? r.message : 'Checking for app update…'); return; }
