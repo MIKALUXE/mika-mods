@@ -1,0 +1,21 @@
+{
+  "id": "expander", "name": "Text expander", "version": "1.0.0", "tag": "Typing",
+  "tagline": "Type a short shortcut like ;mail and it turns into your full text, in any app.",
+  "runs": "Always in background", "hotkey": "Your shortcuts",
+  "type": "script", "entry": "expander.ps1",
+  "bullets": [
+    "Works in every app: browsers, chat, email, documents",
+    "Multi-line snippets for replies, addresses, supplier templates and signatures",
+    "Your clipboard is restored right after a snippet is inserted",
+    "Add, edit and delete snippets right inside MIKA Mods"
+  ],
+  "steps": ["Add a snippet with a shortcut such as ;mail", "Type the shortcut anywhere", "It is replaced by your text instantly"],
+  "permissions": ["Watches what you type to detect shortcuts (nothing is stored or sent)", "Uses the clipboard briefly to insert text"],
+  "settings": [
+    { "id": "snippets", "label": "Snippets", "desc": "Start shortcuts with a symbol like ; so they never trigger by accident.", "type": "snippets",
+      "default": [
+        { "key": ";mail", "text": "name@example.com" },
+        { "key": ";thanks", "text": "Thank you for your quick reply. Best regards," }
+      ] }
+  ]
+}

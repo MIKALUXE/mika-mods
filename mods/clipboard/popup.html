@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;background:#15181d;color:#e8eaee;font:13px 'Segoe UI',sans-serif;-webkit-user-select:none;overflow:hidden}
+body{border:1px solid #2f343d;border-radius:12px;display:flex;flex-direction:column;box-sizing:border-box}
+#top{display:flex;gap:8px;padding:10px}
+input{flex:1;background:#0f1115;border:1px solid #22262d;color:#e8eaee;border-radius:8px;padding:8px 10px;outline:none}input:focus{border-color:#00aaff}
+button{border:1px solid #2f343d;background:transparent;color:#aab0bb;border-radius:8px;padding:0 10px;cursor:pointer}
+#list{flex:1;overflow:auto;padding:0 10px 10px}
+.it{padding:8px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.it:hover,.it.sel{background:rgba(0,170,255,.18)}.empty{color:#8b919c;padding:18px;text-align:center}
+</style></head><body><div id="top"><input id="q" placeholder="Search clipboard history" autofocus><button id="c">Clear</button></div><div id="list"></div>
+<script>
+let items=[],sel=0;const L=document.getElementById('list'),Q=document.getElementById('q');
+function draw(){const q=Q.value.toLowerCase();const v=items.map((t,i)=>({t,i})).filter(x=>x.t.toLowerCase().includes(q));
+if(sel>=v.length)sel=Math.max(0,v.length-1);
+L.innerHTML=v.length?'':'<div class="empty">Nothing here yet. Copy some text.</div>';
+v.forEach((x,k)=>{const e=document.createElement('div');e.className='it'+(k===sel?' sel':'');e.textContent=x.t.replace(/\s+/g,' ');e.title=x.t.slice(0,300);e.onclick=()=>window.clip.pick(x.i);L.appendChild(e)});window._v=v}
+window.clip.onItems(a=>{items=a;sel=0;Q.value='';draw();Q.focus()});
+Q.oninput=()=>{sel=0;draw()};
+document.getElementById('c').onclick=()=>window.clip.clear();
+addEventListener('keydown',e=>{const n=(window._v||[]).length;
+if(e.key==='Escape')window.clip.close();
+else if(e.key==='ArrowDown'){sel=Math.min(n-1,sel+1);draw();e.preventDefault()}
+else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);draw();e.preventDefault()}
+else if(e.key==='Enter'&&n)window.clip.pick(window._v[sel].i)});
+</script></body></html>

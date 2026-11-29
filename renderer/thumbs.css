@@ -1,0 +1,12 @@
+/* Keyframes for the animated mod thumbnails */
+@keyframes slideUp{0%,12%{transform:translateY(100%)}28%,72%{transform:translateY(0)}88%,100%{transform:translateY(100%)}}
+@keyframes pop{0%,8%{opacity:0;transform:translateY(8px) scale(.94)}22%,78%{opacity:1;transform:none}92%,100%{opacity:0;transform:translateY(8px) scale(.94)}}
+@keyframes grow{0%,10%{width:0}55%,85%{width:100%}100%{width:0}}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+@keyframes pulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2);opacity:0}}
+@keyframes flash{0%,55%{opacity:0}60%{opacity:.85}80%,100%{opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes drop{0%,6%{transform:translate(0,0);opacity:1}45%,80%{transform:translate(var(--x),var(--y));opacity:1}95%,100%{transform:translate(var(--x),var(--y));opacity:0}}
+@keyframes roam{0%,100%{transform:translate(0,0)}40%,70%{transform:translate(var(--x),var(--y))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.thumb{position:relative;width:240px;height:150px;overflow:hidden;background:#12151a;transform-origin:0 0}

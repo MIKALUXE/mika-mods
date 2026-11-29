@@ -1,0 +1,25 @@
+{
+  "id": "focus",
+  "name": "Focus mode",
+  "version": "0.0.0",
+  "status": "soon",
+  "tag": "Focus",
+  "tagline": "A timed session with no taskbar and no interruptions",
+  "runs": "On demand",
+  "hotkey": "Ctrl + Alt + F",
+  "bullets": [
+    "Hides the taskbar and mutes notifications for the session",
+    "Can block distracting websites",
+    "Shows a small countdown and tells you when time is up"
+  ],
+  "steps": [
+    "Press the hotkey and choose a length",
+    "Work until the timer ends",
+    "Take a break"
+  ],
+  "permissions": [
+    "Controls the taskbar window",
+    "Changes Windows notification settings"
+  ],
+  "settings": []
+}

@@ -1,0 +1,40 @@
+{
+  "name": "mika-mods",
+  "productName": "MIKA Mods",
+  "version": "0.1.0",
+  "description": "Manage your own Windows mods from one place",
+  "main": "src/main.js",
+  "author": "MIKALUXE",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "registry": "node scripts/build-registry.js",
+    "dist": "node scripts/build-registry.js && electron-builder --win --publish never",
+    "release": "node scripts/build-registry.js && electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mikaluxe.mikamods",
+    "productName": "MIKA Mods",
+    "directories": { "output": "dist" },
+    "files": ["src/**/*", "renderer/**/*", "assets/**/*", "package.json"],
+    "extraResources": [{ "from": "mods", "to": "mods" }],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true
+    },
+    "publish": [{ "provider": "github", "owner": "MIKALUXE", "repo": "mika-mods" }]
+  }
+}

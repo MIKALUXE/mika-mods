@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#0f1115;color:#e8eaee;font:13px 'Segoe UI',sans-serif;-webkit-user-select:none}
+h3{margin:0;padding:14px 18px;font-weight:600}
+#g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0 18px 18px}
+.w{background:#15181d;border:1px solid #22262d;border-radius:10px;padding:8px;cursor:pointer}
+.w:hover{border-color:#00aaff}.w img{width:100%;border-radius:6px;display:block}.w span{display:block;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style></head><body><h3>Pick a window</h3><div id="g"></div>
+<script>
+window.cap.onInit(d=>{const g=document.getElementById('g');d.items.forEach(i=>{const e=document.createElement('div');e.className='w';
+e.innerHTML='<img src="'+i.thumb+'"><span></span>';e.querySelector('span').textContent=i.name;e.onclick=()=>window.cap.pickWindow(i.id);g.appendChild(e)})});
+addEventListener('keydown',e=>{if(e.key==='Escape')window.cap.cancel()});
+</script></body></html>

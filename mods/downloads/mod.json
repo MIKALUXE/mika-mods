@@ -1,0 +1,24 @@
+{
+  "id": "downloads",
+  "name": "Downloads organizer",
+  "version": "0.0.0",
+  "status": "soon",
+  "tag": "Files",
+  "tagline": "Keeps your Downloads folder tidy by itself",
+  "runs": "In the background",
+  "hotkey": "None",
+  "bullets": [
+    "Sorts new files into folders by type: documents, images, installers",
+    "Renames screenshots with the date",
+    "Never deletes anything, it only moves files"
+  ],
+  "steps": [
+    "Choose the folders to watch",
+    "Download files as usual",
+    "Find them sorted a few seconds later"
+  ],
+  "permissions": [
+    "Reads and moves files in the folders you choose"
+  ],
+  "settings": []
+}

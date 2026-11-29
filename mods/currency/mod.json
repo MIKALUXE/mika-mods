@@ -1,0 +1,24 @@
+{
+  "id": "currency",
+  "name": "Currency converter",
+  "version": "0.0.0",
+  "status": "soon",
+  "tag": "Money",
+  "tagline": "Live ILS, USD and CNY conversion in one keystroke",
+  "runs": "On demand",
+  "hotkey": "Ctrl + Alt + C",
+  "bullets": [
+    "Type an amount and see it in every currency you use",
+    "Rates refresh automatically when you are online",
+    "Copy the converted number with one click"
+  ],
+  "steps": [
+    "Press the hotkey",
+    "Type 250 usd",
+    "Copy the result"
+  ],
+  "permissions": [
+    "Connects to the internet for exchange rates"
+  ],
+  "settings": []
+}

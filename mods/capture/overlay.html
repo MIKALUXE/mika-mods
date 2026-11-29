@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%;overflow:hidden;cursor:crosshair;-webkit-user-select:none;background:#000}
+#bg{position:fixed;inset:0;background-size:100% 100%}
+#dim{position:fixed;inset:0;background:rgba(0,0,0,.45)}
+#sel{position:fixed;border:2px solid #00aaff;box-shadow:0 0 0 9999px rgba(0,0,0,.45);display:none;background:transparent}
+#hint{position:fixed;top:16px;left:50%;transform:translateX(-50%);color:#fff;font:13px 'Segoe UI',sans-serif;background:rgba(21,24,29,.9);padding:6px 12px;border-radius:8px}
+</style></head><body><div id="bg"></div><div id="dim"></div><div id="sel"></div><div id="hint">Drag to select. Esc to cancel.</div>
+<script>
+const sel=document.getElementById('sel'),dim=document.getElementById('dim');let sx,sy,drag=false;
+window.cap.onInit(d=>{document.getElementById('bg').style.backgroundImage='url('+d.image+')'});
+addEventListener('mousedown',e=>{drag=true;sx=e.clientX;sy=e.clientY;dim.style.display='none';sel.style.display='block';upd(e)});
+addEventListener('mousemove',e=>{if(drag)upd(e)});
+function box(e){return{x:Math.min(sx,e.clientX),y:Math.min(sy,e.clientY),w:Math.abs(e.clientX-sx),h:Math.abs(e.clientY-sy)}}
+function upd(e){const b=box(e);Object.assign(sel.style,{left:b.x+'px',top:b.y+'px',width:b.w+'px',height:b.h+'px'})}
+addEventListener('mouseup',e=>{if(!drag)return;drag=false;const b=box(e);if(b.w<4||b.h<4)window.cap.cancel();else window.cap.region(b)});
+addEventListener('keydown',e=>{if(e.key==='Escape')window.cap.cancel()});
+</script></body></html>

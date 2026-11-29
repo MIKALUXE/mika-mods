@@ -1,0 +1,22 @@
+{
+  "id": "taskbar", "name": "Taskbar hider", "version": "1.0.0", "tag": "Desktop",
+  "tagline": "Hides the Windows taskbar and brings it back with a click or the Windows key.",
+  "runs": "Always in background", "hotkey": "Windows key",
+  "type": "script", "entry": "taskbar.ps1", "stopArgs": ["-Stop"],
+  "bullets": [
+    "Hides the taskbar completely, even when Windows' own auto-hide fails",
+    "A tiny label at the screen corner glows on hover and slides the taskbar up when clicked",
+    "Click the very bottom edge or press the Windows key to show it too",
+    "Hides again after you click away"
+  ],
+  "steps": ["Install and enable the mod", "The taskbar disappears and a small label appears in the corner", "Click the label, the bottom edge, or press Windows to show it"],
+  "permissions": ["Controls the taskbar window", "Reads mouse position and clicks"],
+  "settings": [
+    { "id": "corner", "label": "Label corner", "type": "select", "options": ["Right", "Left"], "default": "Right" },
+    { "id": "showLabel", "label": "Show label", "type": "toggle", "default": true },
+    { "id": "width", "label": "Label width (px)", "type": "number", "min": 30, "max": 300, "default": 90 },
+    { "id": "opacity", "label": "Label opacity (%)", "type": "number", "min": 10, "max": 100, "default": 55 },
+    { "id": "glow", "label": "Hover glow", "type": "select", "options": ["Cyan", "Green", "Gold", "White"], "default": "Cyan" },
+    { "id": "slideMs", "label": "Slide animation (ms, 0 = off)", "type": "number", "min": 0, "max": 1000, "default": 220 }
+  ]
+}

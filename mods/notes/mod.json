@@ -1,0 +1,24 @@
+{
+  "id": "notes",
+  "name": "Quick notes",
+  "version": "0.0.0",
+  "status": "soon",
+  "tag": "Text",
+  "tagline": "A scratchpad that opens over any app with one key",
+  "runs": "On demand",
+  "hotkey": "Ctrl + Alt + N",
+  "bullets": [
+    "Opens a small note over whatever you are doing",
+    "Saves automatically and keeps your recent notes",
+    "Copy a note or save it as a file"
+  ],
+  "steps": [
+    "Press the hotkey",
+    "Type your thought",
+    "Press Esc and it is saved"
+  ],
+  "permissions": [
+    "Stores notes in your Documents folder"
+  ],
+  "settings": []
+}

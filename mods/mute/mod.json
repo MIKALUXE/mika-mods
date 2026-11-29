@@ -1,0 +1,24 @@
+{
+  "id": "mute",
+  "name": "Mic mute",
+  "version": "0.0.0",
+  "status": "soon",
+  "tag": "Audio",
+  "tagline": "One hotkey to mute your microphone in every app",
+  "runs": "In the background",
+  "hotkey": "Ctrl + Alt + M",
+  "bullets": [
+    "Mutes the microphone in every app at once",
+    "Shows a small icon while you are muted",
+    "Optional beep when you switch"
+  ],
+  "steps": [
+    "Join a call as usual",
+    "Press the hotkey to mute",
+    "Press it again to talk"
+  ],
+  "permissions": [
+    "Controls the microphone volume"
+  ],
+  "settings": []
+}

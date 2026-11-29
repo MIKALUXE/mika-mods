@@ -1,0 +1,274 @@
+(() => {
+  'use strict';
+  const mm = window.mm;
+  const $app = document.getElementById('app');
+  const $modal = document.getElementById('modal-root');
+
+  const S = { page: 'mods', mods: [], paused: false, sel: null, profile: null, query: '', filter: 'All',
+    general: {}, info: {}, appUpdate: null, busy: {}, updMsg: '' };
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const thumb = (id) => `<div class="thumb">${(window.THUMBS && window.THUMBS[id]) || ''}</div>`;
+  const STATUS = { running: 'Running', stopped: 'Stopped', failed: 'Crashed — see log', disabled: 'Disabled', 'not-installed': 'Not installed', soon: 'Coming soon' };
+
+  function applyTheme() {
+    const t = S.general.theme || 'Dark';
+    const light = t === 'Light' || (t === 'System' && matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+  }
+
+  async function load() {
+    const [l, g, i] = await Promise.all([mm.listMods(), mm.getGeneral(), mm.appInfo()]);
+    S.mods = l.mods; S.paused = l.paused; S.general = g; S.info = i; S.appUpdate = i.appUpdate || S.appUpdate;
+    applyTheme(); render();
+  }
+  const mod = (id) => S.mods.find((m) => m.id === id);
+  const installed = () => S.mods.filter((m) => m.installed && !m.soon);
+
+  async function act(id, fn) {
+    S.busy[id] = true; render();
+    try { await fn(); } catch (e) { toast(e.message || String(e)); }
+    S.busy[id] = false; await load();
+  }
+  function toast(msg) { S.updMsg = msg; render(); }
+
+  // ---------- shared pieces ----------
+  function toggle(on, attrs, disabled) { return `<button class="switch" aria-pressed="${!!on}" ${disabled ? 'disabled' : ''} ${attrs}></button>`; }
+  function seg(options, value, attrs) {
+    return `<div class="seg">${options.map((o) => `<button aria-pressed="${o === value}" ${attrs} data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  }
+  function settingRow(m, s) {
+    const v = m.values[s.id];
+    const label = `<div class="label">${esc(s.label)}${s.desc ? `<div class="desc">${esc(s.desc)}</div>` : ''}</div>`;
+    const a = `data-mod="${esc(m.id)}" data-key="${esc(s.id)}"`;
+    if (s.type === 'toggle') return `<div class="row">${label}${toggle(v, `data-set="toggle" ${a}`)}</div>`;
+    if (s.type === 'select') return `<div class="row">${label}${seg(s.options, v, `data-set="select" ${a}`)}</div>`;
+    if (s.type === 'number') return `<div class="row">${label}<input type="number" style="width:110px" value="${esc(v)}" min="${s.min ?? ''}" max="${s.max ?? ''}" data-set="number" ${a}></div>`;
+    if (s.type === 'folder') return `<div class="row">${label}<div style="display:flex;gap:8px;align-items:center"><span class="value-chip" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v || 'Default')}</span><button class="btn small" data-set="folder" ${a}>Choose</button></div></div>`;
+    if (s.type === 'snippets') {
+      const list = Array.isArray(v) ? v : [];
+      return `<div class="row col-setting">${label}<div id="snips">${list.map((x, i) => `
+        <div class="snip" data-i="${i}"><div class="head"><input type="text" placeholder="Shortcut, e.g. ;mail" value="${esc(x.key)}" data-snip="key">
+        <button class="btn small danger" data-snip-del="${i}">Delete</button></div>
+        <textarea placeholder="Text to insert" data-snip="text">${esc(x.text)}</textarea></div>`).join('')}
+        <button class="btn small" data-snip-add="1" ${a}>+ Add snippet</button></div></div>`;
+    }
+    return `<div class="row">${label}<input type="text" style="width:220px" value="${esc(v)}" data-set="text" ${a}></div>`;
+  }
+  function statusDot(m) { return `<span class="s ${m.status}">${m.status === 'running' ? '● ' : ''}${STATUS[m.status] || m.status}</span>`; }
+  function actionButtons(m, big) {
+    const b = S.busy[m.id]; const c = big ? 'btn big' : 'btn';
+    if (m.soon) return `<button class="${c}" disabled>Coming soon</button>`;
+    if (!m.installed) return `<button class="${c} primary" data-act="install" data-id="${m.id}" ${b ? 'disabled' : ''}>${b ? 'Installing…' : 'Install'}</button>`;
+    return `${m.enabled
+      ? `<button class="${c} primary" data-act="disable" data-id="${m.id}" ${b ? 'disabled' : ''}>Disable</button>`
+      : `<button class="${c} primary" data-act="enable" data-id="${m.id}" ${b ? 'disabled' : ''}>Enable</button>`}
+      <button class="${c}" data-act="restart" data-id="${m.id}" ${b || !m.enabled ? 'disabled' : ''}>Restart</button>
+      <button class="${c}" data-act="log" data-id="${m.id}">Log</button>
+      <button class="${c} danger" data-act="remove" data-id="${m.id}" ${b ? 'disabled' : ''}>Remove</button>`;
+  }
+  function updateChip(m) { return m.update ? `<span class="chip accent">Update ${esc(m.update.version)}</span>` : ''; }
+
+  // ---------- pages ----------
+  function banners() {
+    let h = '';
+    if (S.info.safeModeNotice) h += `<div class="banner warn"><span>MIKA Mods did not close cleanly last time, so mods were not auto-started. Enable them again when ready.</span><button class="btn small" data-act="dismissSafe">Dismiss</button></div>`;
+    if (S.paused) h += `<div class="banner warn"><span>All mods are paused (Ctrl+Alt+Shift+P).</span><button class="btn small" data-act="resumeAll">Resume</button></div>`;
+    const u = S.appUpdate;
+    if (u && u.state === 'downloaded') h += `<div class="banner accent"><span>MIKA Mods ${esc(u.version || '')} is ready to install.</span><button class="btn small primary" data-act="installApp">Restart &amp; update</button></div>`;
+    else if (u && u.state === 'available') h += `<div class="banner accent"><span>Downloading MIKA Mods ${esc(u.version || '')}…</span></div>`;
+    const ups = S.mods.filter((m) => m.update);
+    if (ups.length) h += `<div class="banner accent"><span>${ups.length} mod update${ups.length > 1 ? 's' : ''} available: ${ups.map((m) => esc(m.name)).join(', ')}</span><button class="btn small primary" data-act="updateAll" ${S.busy.__all ? 'disabled' : ''}>${S.busy.__all ? 'Updating…' : 'Update all'}</button></div>`;
+    if (S.updMsg) h += `<div class="banner"><span>${esc(S.updMsg)}</span><button class="btn small" data-act="clearMsg">OK</button></div>`;
+    return h;
+  }
+
+  function pageMods() {
+    const list = installed();
+    if (!S.sel || !list.find((m) => m.id === S.sel)) S.sel = list[0] && list[0].id;
+    const sel = mod(S.sel);
+    const rows = list.map((m) => `
+      <div class="mod-row ${m.id === S.sel ? 'sel' : ''}">
+        <button class="pick" data-act="select" data-id="${m.id}">
+          <div class="mini-thumb">${thumb(m.id)}</div>
+          <div style="min-width:0"><div class="t">${esc(m.name)} ${updateChip(m)}</div><div class="d">${esc(m.tagline)}</div><div class="s">${statusDot(m)}</div></div>
+        </button>
+        ${toggle(m.enabled, `data-act="${m.enabled ? 'disable' : 'enable'}" data-id="${m.id}"`, S.busy[m.id])}
+      </div>`).join('');
+    const detail = sel ? `
+      <div class="detail">
+        <h2>${esc(sel.name)}</h2><div class="tag">${esc(sel.tagline)}</div>
+        <div class="group-title">Settings</div>
+        ${sel.schema.length ? `<div class="card-body" style="padding:0">${sel.schema.map((s) => settingRow(sel, s)).join('')}</div>` : '<div class="hint" style="padding:8px 0 16px">This mod has no settings.</div>'}
+        <div class="actions">${actionButtons(sel)}<button class="btn" data-act="profile" data-id="${sel.id}">About</button></div>
+      </div>` : '';
+    return `<h1>My mods</h1><div class="sub">${list.length ? `${list.filter((m) => m.enabled).length} of ${list.length} running` : 'Nothing installed yet'}</div>${banners()}
+      <div class="split"><div class="mod-list">${rows}<button class="browse" data-act="nav" data-id="library">+ Browse library</button></div>${detail || '<div class="detail empty" style="flex:1">Install a mod from the library to get started.</div>'}</div>`;
+  }
+
+  function pageLibrary() {
+    const tags = ['All', ...Array.from(new Set(S.mods.map((m) => m.tag).filter(Boolean)))];
+    const q = S.query.toLowerCase();
+    const list = S.mods.filter((m) => (S.filter === 'All' || m.tag === S.filter) && (!q || (m.name + ' ' + m.tagline).toLowerCase().includes(q)));
+    const cards = list.map((m) => `
+      <div class="card" data-act="profile" data-id="${m.id}" role="button" tabindex="0">
+        <div class="thumb-wrap">${thumb(m.id)}</div>
+        <div class="card-body">
+          <div class="top"><span class="name">${esc(m.name)}</span>${m.soon ? '<span class="chip muted">Coming soon</span>' : m.installed ? '<span class="chip ok">Installed</span>' : `<span class="chip">${esc(m.tag || '')}</span>`}</div>
+          <div class="desc">${esc(m.tagline)}</div>
+          <div class="foot">${m.soon || m.installed ? '' : `<button class="btn small primary" data-act="install" data-id="${m.id}">Install</button>`}</div>
+        </div>
+      </div>`).join('');
+    return `<h1>Library</h1><div class="sub">${S.mods.length} mods</div>${banners()}
+      <div class="toolbar"><input class="search" id="q" type="text" placeholder="Search mods" value="${esc(S.query)}">${seg(tags, S.filter, 'data-act="filter"')}</div>
+      <div class="grid">${cards || '<div class="empty">No mods match.</div>'}</div>`;
+  }
+
+  function pageProfile() {
+    const m = mod(S.profile);
+    if (!m) return pageLibrary();
+    const facts = [['Version', m.version], ['Runs', m.runs], ['Hotkey', m.hotkey]].filter((f) => f[1]);
+    return `${banners()}<button class="back" data-act="nav" data-id="library">← Library</button>
+      <div class="hero"><div class="thumb-wrap">${thumb(m.id)}</div>
+        <div class="info"><h1>${esc(m.name)}</h1><div class="tagline">${esc(m.tagline)}</div>
+          <div class="btns">${actionButtons(m, true)}${updateChip(m)}</div>
+          <div class="facts">${facts.map((f) => `<div><small>${f[0]}</small><span>${esc(f[1])}</span></div>`).join('')}</div></div></div>
+      <div class="cols"><div class="left">
+        ${m.bullets.length ? `<div class="eyebrow">What it does</div><div class="bullets">${m.bullets.map((b) => `<div class="bullet"><i></i><span>${esc(b)}</span></div>`).join('')}</div>` : ''}
+        ${m.steps.length ? `<div class="eyebrow">How it works</div><div class="bullets">${m.steps.map((b, i) => `<div class="step"><b>${i + 1}</b><span>${esc(b)}</span></div>`).join('')}</div>` : ''}
+        ${m.permissions.length ? `<div class="eyebrow">Permissions</div><div class="perms">${m.permissions.map((p) => `<span class="perm">${esc(p)}</span>`).join('')}</div>` : ''}
+      </div>${m.installed && m.schema.length ? `<div class="right"><div class="group-title">Settings</div><div class="card-body" style="padding:0">${m.schema.map((s) => settingRow(m, s)).join('')}</div></div>` : ''}</div>`;
+  }
+
+  function pageGeneral() {
+    const g = S.general;
+    const t = (k, label, desc) => `<div class="row"><div class="label">${label}<div class="desc">${desc}</div></div>${toggle(g[k], `data-gen="${k}" data-kind="toggle"`)}</div>`;
+    return `<h1>General settings</h1><div class="sub">Apply to MIKA Mods itself. Each mod has its own settings on its page.</div>${banners()}
+      <div class="group-title">Startup</div><div class="group">
+        ${t('startWithWindows', 'Start with Windows', 'Launch MIKA Mods when you sign in.')}
+        ${t('startMinimized', 'Start minimized', 'Open silently in the tray.')}
+        ${t('keepInTray', 'Keep running in tray', 'Closing the window keeps your mods running.')}
+      </div>
+      <div class="group-title">Safety</div><div class="group">
+        ${t('safeStart', 'Safe start', 'If the app crashed last time, do not auto-start mods.')}
+        ${t('restartOnCrash', 'Restart crashed mods', 'Up to 3 automatic restarts per mod.')}
+        <div class="row"><div class="label">Emergency pause<div class="desc">Press Ctrl+Alt+Shift+P anywhere to stop every mod instantly.</div></div>
+          <button class="btn small" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}">${S.paused ? 'Resume all' : 'Pause all'}</button></div>
+      </div>
+      <div class="group-title">Appearance</div><div class="group">
+        <div class="row"><div class="label">Theme</div>${seg(['Dark', 'Light', 'System'], g.theme, 'data-gen="theme" data-kind="seg"')}</div>
+      </div>
+      <div class="group-title">Updates</div><div class="group">
+        ${t('autoCheck', 'Check automatically', 'Look for app and mod updates in the background.')}
+        <div class="row"><div class="label">Updates repository<div class="desc">GitHub owner/name that mods and app updates come from.</div></div><input type="text" style="width:240px" value="${esc(g.updateRepo)}" data-gen="updateRepo" data-kind="text"></div>
+        <div class="row"><div class="label">Access token<div class="desc">Only needed if the repository is private.</div></div><input type="password" style="width:240px" value="${esc(g.updateToken)}" placeholder="optional" data-gen="updateToken" data-kind="text"></div>
+        <div class="row"><div class="label">MIKA Mods ${esc(S.info.version || '')}</div>
+          <div style="display:flex;gap:8px"><button class="btn small" data-act="checkMods" ${S.busy.__check ? 'disabled' : ''}>${S.busy.__check ? 'Checking…' : 'Check for mod updates'}</button><button class="btn small" data-act="checkApp">Check for app update</button></div></div>
+      </div>
+      <div class="group-title">Data</div><div class="group">
+        <div class="row"><div class="label">Backup<div class="desc">Export or import all mod settings (token is never exported).</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="export">Export</button><button class="btn small" data-act="import">Import</button></div></div>
+        <div class="row"><div class="label">Mods folder<div class="desc">${esc(S.info.modsDir || '')}</div></div><button class="btn small" data-act="openFolder">Open</button></div>
+      </div>`;
+  }
+
+  function render() {
+    const keepScroll = document.querySelector('.main') ? document.querySelector('.main').scrollTop : 0;
+    const focus = document.activeElement && document.activeElement.id === 'q' ? document.activeElement.selectionStart : null;
+    const page = S.page === 'profile' ? pageProfile() : S.page === 'library' ? pageLibrary() : S.page === 'general' ? pageGeneral() : pageMods();
+    const nav = (id, label) => `<button class="${(S.page === id || (S.page === 'profile' && id === 'library')) ? 'active' : ''}" data-act="nav" data-id="${id}">${label}</button>`;
+    const running = installed().filter((m) => m.status === 'running').length;
+    $app.innerHTML = `<div class="shell"><aside class="sidebar">
+      <div class="brand"><div class="logo">M</div><div><b>MIKA Mods</b><small>${esc(S.info.version ? 'v' + S.info.version : '')}</small></div></div>
+      <div class="nav">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</div><div class="spacer"></div>
+      <div class="status-card"><div class="row" style="border:0;padding:0"><span class="dot ${running && !S.paused ? '' : 'off'}"></span>${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</div>
+      <button class="btn small" style="width:100%" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}">${S.paused ? 'Resume all' : 'Pause all'}</button></div>
+    </aside><main class="main">${page}</main></div>`;
+    const main = document.querySelector('.main'); if (main) main.scrollTop = keepScroll;
+    document.querySelectorAll('.thumb-wrap, .mini-thumb').forEach((w) => {
+      const t = w.querySelector('.thumb'); if (!t) return;
+      const k = Math.min(w.clientWidth / 240, w.clientHeight / 150) || 1;
+      t.style.transformOrigin = '0 0'; t.style.transform = `scale(${k})`;
+      t.style.marginLeft = `${Math.max(0, (w.clientWidth - 240 * k) / 2)}px`;
+    });
+    if (focus !== null) { const q = document.getElementById('q'); if (q) { q.focus(); q.setSelectionRange(focus, focus); } }
+  }
+
+  // ---------- events ----------
+  function showLog(id) {
+    mm.getLog(id).then((t) => {
+      $modal.innerHTML = `<div class="modal-back" data-act="closeModal"><div class="modal" onclick="event.stopPropagation()"><b>${esc((mod(id) || {}).name)} — log</b><pre>${esc(t)}</pre><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn small" data-act="closeModal">Close</button></div></div></div>`;
+    });
+  }
+  function confirmRemove(id) {
+    const m = mod(id);
+    $modal.innerHTML = `<div class="modal-back"><div class="modal"><b>Remove ${esc(m.name)}?</b><p class="hint">The mod stops and its settings are cleared. You can reinstall it from the library.</p><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn small" data-act="closeModal">Cancel</button><button class="btn small danger" data-act="confirmRemove" data-id="${id}">Remove</button></div></div></div>`;
+  }
+
+  document.addEventListener('click', async (e) => {
+    const snipDel = e.target.closest('[data-snip-del]');
+    if (snipDel) { const m = mod(S.sel || S.profile); const list = [...(m.values.snippets || [])]; list.splice(+snipDel.dataset.snipDel, 1); await mm.setSetting(m.id, 'snippets', list); return load(); }
+    const snipAdd = e.target.closest('[data-snip-add]');
+    if (snipAdd) { const m = mod(snipAdd.dataset.mod); await mm.setSetting(m.id, 'snippets', [...(m.values.snippets || []), { key: ';new', text: '' }]); return load(); }
+    const set = e.target.closest('[data-set]');
+    if (set) {
+      const { mod: id, key } = set.dataset;
+      if (set.dataset.set === 'toggle') await mm.setSetting(id, key, set.getAttribute('aria-pressed') !== 'true');
+      else if (set.dataset.set === 'select') await mm.setSetting(id, key, set.dataset.v);
+      else if (set.dataset.set === 'folder') { const p = await mm.pickFolder(); if (p) await mm.setSetting(id, key, p); }
+      else return;
+      return load();
+    }
+    const gen = e.target.closest('[data-gen]');
+    if (gen && gen.dataset.kind !== 'text') {
+      const v = gen.dataset.kind === 'toggle' ? gen.getAttribute('aria-pressed') !== 'true' : gen.dataset.v;
+      S.general = await mm.setGeneral(gen.dataset.gen, v); applyTheme(); return render();
+    }
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const id = el.dataset.id; const a = el.dataset.act;
+    switch (a) {
+      case 'nav': S.page = id; S.updMsg = ''; return render();
+      case 'profile': S.profile = id; S.page = 'profile'; return render();
+      case 'select': S.sel = id; return render();
+      case 'filter': S.filter = el.dataset.v; return render();
+      case 'install': return act(id, () => mm.install(id));
+      case 'enable': return act(id, () => mm.enable(id));
+      case 'disable': return act(id, () => mm.disable(id));
+      case 'restart': return act(id, () => mm.restart(id));
+      case 'remove': return confirmRemove(id);
+      case 'confirmRemove': $modal.innerHTML = ''; return act(id, () => mm.remove(id));
+      case 'log': return showLog(id);
+      case 'closeModal': if (e.target === el || el.classList.contains('btn')) $modal.innerHTML = ''; return;
+      case 'pauseAll': await mm.pauseAll(); return load();
+      case 'resumeAll': await mm.resumeAll(); return load();
+      case 'dismissSafe': S.info.safeModeNotice = false; return render();
+      case 'clearMsg': S.updMsg = ''; return render();
+      case 'installApp': return mm.installAppUpdate();
+      case 'checkApp': { const r = await mm.checkAppUpdate(); toast(r && r.message ? r.message : 'Checking for app update…'); return; }
+      case 'checkMods': { S.busy.__check = true; render(); const r = await mm.checkUpdates(); S.busy.__check = false; await load(); toast(!r.ok ? 'Update check failed: ' + r.error : Object.keys(r.updates || {}).length ? 'Updates available.' : 'Everything is up to date.'); return; }
+      case 'updateAll': { S.busy.__all = true; render(); const r = await mm.updateAll(); S.busy.__all = false; await load(); if (!r.ok) toast('Update failed: ' + r.error); return; }
+      case 'export': { const ok = await mm.exportSettings(); if (ok) toast('Settings exported.'); return; }
+      case 'import': { const ok = await mm.importSettings(); if (ok) { toast('Settings imported.'); load(); } return; }
+      case 'openFolder': return mm.openModsFolder();
+    }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.card')) e.target.click(); });
+
+  document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.query = e.target.value; render(); } });
+  document.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (t.dataset.set === 'number') { await mm.setSetting(t.dataset.mod, t.dataset.key, Number(t.value)); return load(); }
+    if (t.dataset.set === 'text') { await mm.setSetting(t.dataset.mod, t.dataset.key, t.value); return load(); }
+    if (t.dataset.gen && t.dataset.kind === 'text') { S.general = await mm.setGeneral(t.dataset.gen, t.value.trim()); return; }
+    if (t.dataset.snip) {
+      const m = mod(S.sel || S.profile); const box = t.closest('.snip'); const i = +box.dataset.i;
+      const list = [...(m.values.snippets || [])];
+      list[i] = { key: box.querySelector('[data-snip=key]').value.trim(), text: box.querySelector('[data-snip=text]').value };
+      await mm.setSetting(m.id, 'snippets', list); return load();
+    }
+  });
+
+  mm.on('changed', () => load());
+  mm.on('app-update', (s) => { S.appUpdate = s; render(); });
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
+  load();
+})();

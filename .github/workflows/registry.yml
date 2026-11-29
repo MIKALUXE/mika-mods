@@ -1,0 +1,21 @@
+name: Update mod registry
+on:
+  push:
+    branches: [main]
+    paths: ['mods/**', 'scripts/build-registry.js']
+permissions:
+  contents: write
+jobs:
+  registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/build-registry.js
+      - name: Commit registry
+        run: |
+          git config user.name "mika-mods-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add registry.json
+          git diff --cached --quiet || (git commit -m "Update mod registry" && git push)

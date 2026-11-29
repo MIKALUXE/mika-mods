@@ -1,0 +1,24 @@
+{
+  "id": "pin",
+  "name": "Always on top",
+  "version": "0.0.0",
+  "status": "soon",
+  "tag": "Window",
+  "tagline": "Keep any window above everything else",
+  "runs": "On demand",
+  "hotkey": "Ctrl + Alt + T",
+  "bullets": [
+    "Pins the active window above all others",
+    "Handy for a calculator, notes or chat while you work",
+    "Shows a small pin on pinned windows"
+  ],
+  "steps": [
+    "Click the window you want to keep",
+    "Press the hotkey",
+    "Press it again to unpin"
+  ],
+  "permissions": [
+    "Changes the window order"
+  ],
+  "settings": []
+}

@@ -1,0 +1,19 @@
+{
+  "id": "clipboard", "name": "Clipboard history", "version": "1.0.0", "tag": "Productivity",
+  "tagline": "Remembers what you copied. Press a hotkey, pick an item, and it pastes.",
+  "runs": "Always in background", "hotkey": "Ctrl+Shift+V",
+  "type": "module", "entry": "index.js",
+  "bullets": [
+    "Keeps your recent copied text so nothing is lost",
+    "Search the list and paste any item with one click",
+    "Stays in memory only, unless you choose to keep it after restart",
+    "Clear everything with one button"
+  ],
+  "steps": ["Copy things as usual", "Press the hotkey in any app", "Click an item and it is pasted for you"],
+  "permissions": ["Reads the clipboard text while running", "Pastes into the app you are using"],
+  "settings": [
+    { "id": "hotkey", "label": "Open hotkey", "type": "text", "default": "CommandOrControl+Shift+V" },
+    { "id": "maxItems", "label": "Items to keep", "type": "number", "min": 5, "max": 200, "default": 40 },
+    { "id": "persist", "label": "Keep history after restart", "desc": "Off is safer: copied passwords are never written to disk.", "type": "toggle", "default": false }
+  ]
+}

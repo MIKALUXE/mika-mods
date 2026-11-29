@@ -1,0 +1,25 @@
+{
+  "id": "layouts",
+  "name": "Window layouts",
+  "version": "0.0.0",
+  "status": "soon",
+  "tag": "Window",
+  "tagline": "Snap windows into layouts you design yourself",
+  "runs": "In the background",
+  "hotkey": "Shift + drag",
+  "bullets": [
+    "Split the screen into zones you draw",
+    "Drag a window and hold Shift to snap it into a zone",
+    "Save different layouts for different tasks"
+  ],
+  "steps": [
+    "Draw or pick a layout",
+    "Drag a window",
+    "Hold Shift and drop it in a zone"
+  ],
+  "permissions": [
+    "Moves and resizes windows",
+    "Reads the mouse position"
+  ],
+  "settings": []
+}

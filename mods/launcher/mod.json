@@ -1,0 +1,25 @@
+{
+  "id": "launcher",
+  "name": "Command launcher",
+  "version": "0.0.0",
+  "status": "soon",
+  "tag": "Search",
+  "tagline": "One hotkey to open anything or run any command",
+  "runs": "On demand",
+  "hotkey": "Alt + Space",
+  "bullets": [
+    "Opens apps, folders and files as you type",
+    "Turns your other mods on or off from the same box",
+    "Remembers what you open most"
+  ],
+  "steps": [
+    "Press Alt + Space",
+    "Type a few letters",
+    "Press Enter"
+  ],
+  "permissions": [
+    "Reads file names in folders you choose",
+    "Starts programs"
+  ],
+  "settings": []
+}

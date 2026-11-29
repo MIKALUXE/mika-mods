@@ -1,0 +1,111 @@
+{
+  "generated": "2026-11-29T17:25:08.801Z",
+  "mods": {
+    "capture": {
+      "version": "1.0.0",
+      "name": "Capture button",
+      "status": "ready",
+      "files": {
+        "button.html": "489d0c8351ea1baff7a3ff34f13995d4d113d96d408d00d2339a4f3416e28214",
+        "index.js": "a8ab9edb75051a8884036e1b82e98b9e7f79e011de26e3747b7e5ee8961b2739",
+        "mod.json": "6b17280687ccf4c6c921bfbc6975afcd65f0f7383b0803ad0ff92d63607b3811",
+        "overlay.html": "d705b9e2320ebf1576976af0f46a36e984387db8a5a4f7a0eeb9d3ceb03aad7a",
+        "picker.html": "21de0f562dad01d1cf52122c5e936fa6954ce8387b59cf964e403f6d4451646b",
+        "preload.js": "765ff5ff5e4b1baa321f95b6d33e28944d9a88617abc8c2cf5e9972ef4d1f550"
+      }
+    },
+    "clipboard": {
+      "version": "1.0.0",
+      "name": "Clipboard history",
+      "status": "ready",
+      "files": {
+        "index.js": "210d672cae619195a73ddf01636904e2fb9d575e22ce653d76290f51ee80a47d",
+        "mod.json": "dd8529c0941ec40ca186f5f08439c799a6f934214fec52747b12b5aff37cf287",
+        "popup.html": "ca7c5d9d9b524e54e19de053821d5ed7f1ac3c2a7e6dffb534b70e38bce71a11",
+        "preload.js": "3a14cea7b4ef16a40984b2d1a5f62b16bd7728bac1c75c6661d8c614985c9fc1"
+      }
+    },
+    "currency": {
+      "version": "0.0.0",
+      "name": "Currency converter",
+      "status": "soon",
+      "files": {
+        "mod.json": "b5b2a3ef646e9a3e2296bdcee0d1a8c4583a2c1a68945df2f444f7cd2d831168"
+      }
+    },
+    "downloads": {
+      "version": "0.0.0",
+      "name": "Downloads organizer",
+      "status": "soon",
+      "files": {
+        "mod.json": "c98bed9cdafa2e194d6ee627fcddeae01c56ddcabec883433b9492b4ee7fcb6c"
+      }
+    },
+    "expander": {
+      "version": "1.0.0",
+      "name": "Text expander",
+      "status": "ready",
+      "files": {
+        "expander.ps1": "d2b07ad3d42f33136d5b9025d937f119a4d4cbc0ac351948852887b873f0f4ec",
+        "mod.json": "36284e0d73252a2c3f8b53ba3540d62c7f037ec6b104dff5e2b885783624ffaf"
+      }
+    },
+    "focus": {
+      "version": "0.0.0",
+      "name": "Focus mode",
+      "status": "soon",
+      "files": {
+        "mod.json": "183c0a7310dfbb8933a8dd87a53d8097785206c18e490d3dba25fd20ec87c397"
+      }
+    },
+    "launcher": {
+      "version": "0.0.0",
+      "name": "Command launcher",
+      "status": "soon",
+      "files": {
+        "mod.json": "128795a0a3737e68d67728ccf57d5642e3b1d666d526f89d542984f56ff92433"
+      }
+    },
+    "layouts": {
+      "version": "0.0.0",
+      "name": "Window layouts",
+      "status": "soon",
+      "files": {
+        "mod.json": "ddd61ccddaa102bc8098417d1824df82546e6e9c0a4d208ca8b753ede4ea18ec"
+      }
+    },
+    "mute": {
+      "version": "0.0.0",
+      "name": "Mic mute",
+      "status": "soon",
+      "files": {
+        "mod.json": "faa9f1d2e36b21ebd4b71bedc1b2fcd105958b2653f9cb888dec36388c0a2580"
+      }
+    },
+    "notes": {
+      "version": "0.0.0",
+      "name": "Quick notes",
+      "status": "soon",
+      "files": {
+        "mod.json": "e62278b3c69386bc2c5404ddd0bb88642aa1b0885a4cccccfcdf764e947f504c"
+      }
+    },
+    "pin": {
+      "version": "0.0.0",
+      "name": "Always on top",
+      "status": "soon",
+      "files": {
+        "mod.json": "8d62c398fb410de60286621c34c703b7d023a5a41fdda460910b235de7d3deec"
+      }
+    },
+    "taskbar": {
+      "version": "1.0.0",
+      "name": "Taskbar hider",
+      "status": "ready",
+      "files": {
+        "mod.json": "e816271cfee34e5812ca0c0f1c12b66b49eafab76a417934b7349fc702116a1d",
+        "taskbar.ps1": "f0d45a82f4403e7912984aeadf99806ed9fa5825176875a82ca2e7ed19217f0b"
+      }
+    }
+  }
+}
