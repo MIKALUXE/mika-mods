@@ -192,7 +192,7 @@
     const nav = (id, label) => `<button class="${(S.page === id || (S.page === 'profile' && id === 'library')) ? 'active' : ''}" data-act="nav" data-id="${id}">${label}</button>`;
     const running = installed().filter((m) => m.status === 'running').length;
     $app.innerHTML = `<div class="shell"><aside class="sidebar">
-      <div class="brand"><div class="logo">M</div><div style="flex:1"><b>MIKA Mods</b><small>${esc(S.info.version ? 'v' + S.info.version : '')}</small></div>${updateIcon()}</div>
+      <div class="brand"><div style="flex:1"><svg class="logo-lockup" viewBox="0 0 122 36" width="176" height="52" role="img" aria-label="MIKA Mods"><rect x="1" y="1" width="34" height="34" rx="10" fill="none" stroke="#00aaff" stroke-width="2"/><path d="M9.5 26V11l8.5 9.5L26.5 11v15" fill="none" stroke="#00aaff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="20.5" r="2.6" fill="currentColor"/><text x="46" y="17" font-family="Segoe UI, sans-serif" font-weight="800" font-size="15" letter-spacing="3.2" fill="currentColor">MIKA</text><text x="46" y="31" font-family="Segoe UI, sans-serif" font-weight="600" font-size="11.5" letter-spacing="7.4" fill="#00aaff">MODS</text></svg><small class="ver">${esc(S.info.version ? 'v' + S.info.version : '')}</small></div>${updateIcon()}</div>
       <div class="nav">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</div><div class="spacer"></div>
       <div class="status-card"><div class="row" style="border:0;padding:0"><span class="dot ${running && !S.paused ? '' : 'off'}"></span>${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</div>
       <button class="btn small" style="width:100%" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}">${S.paused ? 'Resume all' : 'Pause all'}</button></div>
@@ -292,6 +292,15 @@
       await mm.setSetting(m.id, 'snippets', list); return load();
     }
   });
+
+  // Scrollbars show only while scrolling
+  const hideTimers = new WeakMap();
+  document.addEventListener('scroll', (e) => {
+    const el = e.target.nodeType === 1 ? e.target : document.documentElement;
+    el.classList.add('scrolling');
+    clearTimeout(hideTimers.get(el));
+    hideTimers.set(el, setTimeout(() => el.classList.remove('scrolling'), 900));
+  }, true);
 
   mm.on('changed', () => load());
   mm.on('app-update', (s) => { S.appUpdate = s; render(); });

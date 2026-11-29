@@ -29,10 +29,10 @@
     + txt(0, 0, 'Hello, please quote', '#e8eaee', 10.5) + txt(0, 15, '500 pcs, MOQ and lead', '#aab0bb', 10.5) + txt(0, 30, 'time. Thank you.', '#aab0bb', 10.5) + `</div>`
     + key(172, 112, 'SPACE', '#3ddc97');
 
-  T.launcher = box(0, 0, 240, 150, '#14171d') + box(24, 22, 192, 32, '#1f232c', 'border-radius:16px;border:1.5px solid #a78bfa;box-shadow:0 0 18px rgba(167,139,250,.35)')
+  T.launcher = box(0, 0, 240, 150, '#14171d') + box(24, 22, 142, 32, '#1f232c', 'border-radius:16px;border:1.5px solid #a78bfa;box-shadow:0 0 18px rgba(167,139,250,.35)')
     + `<div style="position:absolute;left:40px;top:32px;width:12px;height:12px;border:2px solid #a78bfa;border-radius:50%;box-sizing:border-box"></div>`
-    + `<div style="position:absolute;left:62px;top:35px;height:6px;--w:70px;border-radius:3px;background:#e8eaee;animation:typeW 4s infinite"></div>`
-    + key(166, 33, 'ALT+SPACE', '#a78bfa')
+    + `<div style="position:absolute;left:62px;top:35px;height:6px;--w:60px;border-radius:3px;background:#e8eaee;animation:typeW 4s infinite"></div>`
+    + key(174, 31, 'ALT+SP', '#a78bfa')
     + `<div style="position:absolute;left:24px;top:64px;width:192px;animation:fadeIn 4s infinite">`
     + box(0, 0, 192, 22, 'rgba(167,139,250,.2)', 'border-radius:8px;animation:hiMove 4s infinite;transform-origin:0 0;height:22px')
     + [0, 26, 52].map((y, i) => box(8, y + 8, 6, 6, ['#a78bfa', '#00aaff', '#3ddc97'][i], 'border-radius:2px') + line(24, y + 8, [90, 120, 70][i], '#3a3f49')).join('') + `</div>`;
@@ -66,7 +66,7 @@
     + `<div style="position:absolute;left:70px;top:44px;width:140px;height:90px;border-radius:8px;background:#ffd166;box-shadow:0 12px 26px rgba(0,0,0,.55);animation:cardIn 4.5s infinite">`
     + box(0, 0, 140, 16, 'rgba(0,0,0,.12)', 'border-radius:8px 8px 0 0')
     + `<div style="position:absolute;left:12px;top:28px;height:5px;--w:100px;border-radius:3px;background:#5a4210;animation:typeW 4.5s infinite"></div>`
-    + `<div style="position:absolute;left:12px;top:44px;height:5px;--w:70px;border-radius:3px;background:#7a5a18;animation:typeW 4.5s infinite;animation-delay:.3s"></div>`
+    + `<div style="position:absolute;left:12px;top:44px;height:5px;--w:60px;border-radius:3px;background:#7a5a18;animation:typeW 4.5s infinite;animation-delay:.3s"></div>`
     + `<div style="position:absolute;left:12px;top:60px;height:5px;--w:84px;border-radius:3px;background:#7a5a18;animation:typeW 4.5s infinite;animation-delay:.6s"></div></div>`;
 
   T.layouts = box(0, 0, 240, 150, '#12151a')
