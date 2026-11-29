@@ -87,6 +87,28 @@ function setupAutoUpdate() {
   } catch (e) { /* electron-updater not available */ }
 }
 
+// Copy the mods you added, and your settings, into the backup folder (e.g. inside OneDrive or Dropbox).
+function backupNow(force) {
+  const dir = general().backupDir;
+  if (!dir) { if (force) throw new Error('Choose a backup folder in General settings first.'); return null; }
+  fs.mkdirSync(path.join(dir, 'mods'), { recursive: true });
+  let n = 0;
+  const seen = new Set();
+  for (const e of fs.readdirSync(manager.userDir, { withFileTypes: true })) {
+    if (!e.isDirectory() || e.name.startsWith('.')) continue;
+    const src = path.join(manager.userDir, e.name);
+    if (!fs.existsSync(path.join(src, '.local'))) continue;
+    const to = path.join(dir, 'mods', e.name);
+    fs.rmSync(to, { recursive: true, force: true });
+    fs.cpSync(src, to, { recursive: true, filter: (p) => path.basename(p) !== '.local' });
+    seen.add(e.name); n++;
+  }
+  const data = { ...store.all() };
+  const g = { ...(data.general || {}) }; delete g.updateToken; data.general = g; delete data.runtime;
+  fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify(data, null, 2));
+  return { mods: n };
+}
+
 function registerIpc() {
   const { ModManager } = require('./modmanager');
   manager = new ModManager(store);
@@ -97,6 +119,40 @@ function registerIpc() {
   ipcMain.handle('mods:remove', (_e, id) => manager.remove(id));
   ipcMain.handle('mods:enable', (_e, id) => manager.enable(id));
   ipcMain.handle('mods:disable', (_e, id) => manager.disable(id));
+  const { Importer } = require('./importer');
+  const importer = new Importer(manager);
+  const guard = async (fn) => { try { return { ok: true, result: await fn() }; } catch (e) { return { ok: false, error: e.message || String(e) }; } };
+  ipcMain.handle('mods:pickImport', async (_e, kind) => {
+    const r = await dialog.showOpenDialog(win, kind === 'zip'
+      ? { properties: ['openFile'], filters: [{ name: 'Mod zip', extensions: ['zip'] }] }
+      : { properties: ['openDirectory'] });
+    return r.canceled ? null : r.filePaths[0];
+  });
+  ipcMain.handle('mods:inspect', (_e, src) => guard(() => importer.inspect(String(src))));
+  ipcMain.handle('mods:commitImport', (_e, token) => guard(async () => { const r = await importer.commit(token); backupNow(); return r; }));
+  ipcMain.handle('mods:publish', (_e, id) => guard(() => importer.publish(id)));
+  ipcMain.handle('mods:deleteLocal', (_e, id) => guard(async () => { await importer.deleteLocal(id); backupNow(); }));
+  ipcMain.handle('app:backupNow', () => guard(async () => backupNow(true)));
+  ipcMain.handle('app:restoreBackup', () => guard(async () => {
+    const dir = general().backupDir;
+    if (!dir || !fs.existsSync(path.join(dir, 'mods'))) throw new Error('No backup found in the backup folder.');
+    let n = 0;
+    for (const e of fs.readdirSync(path.join(dir, 'mods'), { withFileTypes: true })) {
+      if (!e.isDirectory()) continue;
+      const to = path.join(manager.userDir, e.name);
+      fs.rmSync(to, { recursive: true, force: true });
+      fs.cpSync(path.join(dir, 'mods', e.name), to, { recursive: true });
+      fs.writeFileSync(path.join(to, '.local'), 'restored from backup\n'); n++;
+    }
+    const sf = path.join(dir, 'settings.json');
+    if (fs.existsSync(sf)) {
+      const incoming = JSON.parse(fs.readFileSync(sf, 'utf8'));
+      incoming.general = { ...(incoming.general || {}), updateToken: store.get('general.updateToken', ''), backupDir: dir };
+      store.replace({ ...store.all(), ...incoming });
+    }
+    manager.discover(); await manager.stopAll(); await manager.startEnabled(); manager.changed();
+    return { mods: n };
+  }));
   ipcMain.handle('mods:restart', (_e, id) => manager.restart(id));
   ipcMain.handle('mods:setSetting', (_e, id, key, value) => manager.setSetting(id, key, value));
   ipcMain.handle('mods:log', (_e, id) => manager.getLog(id));
@@ -120,6 +176,7 @@ function registerIpc() {
     if (key === 'restartOnCrash' && !value) manager.cancelRestarts();
     if (key === 'startWithWindows') app.setLoginItemSettings({ openAtLogin: !!value, args: ['--hidden'] });
     if (key === 'updateToken' && value) process.env.GH_TOKEN = value;
+    if (key === 'backupDir' && value) { try { backupNow(); } catch { /* shown on Back up now */ } }
     if (win && !win.isDestroyed()) win.webContents.send('changed');
     return general();
   });
@@ -190,6 +247,7 @@ app.whenReady().then(async () => {
   // Emergency hotkey: pause every mod and restore the taskbar/screen
   globalShortcut.register('CommandOrControl+Alt+Shift+P', () => (manager.paused ? manager.resumeAll() : manager.pauseAll()).then(refreshTray));
 
+  try { backupNow(); } catch { /* backup folder missing or offline */ }
   // Look for mod updates in the background (never blocks start-up)
   if (g.autoCheck) setTimeout(() => manager.checkUpdates().catch(() => {}), 5000);
 });

@@ -194,3 +194,32 @@ input.search { width: 320px; height: 44px; padding: 0 16px; border-radius: 10px;
 
 #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: var(--surface2); color: var(--text); border: 1px solid var(--border2); border-radius: 22px; padding: 10px 18px; font-size: 13px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: opacity .25s ease, transform .3s cubic-bezier(.2,1.2,.4,1); z-index: 50; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+.pagehead { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.addwrap { position: relative; }
+.addbtn { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 17px; cursor: pointer; background: linear-gradient(145deg,#33c1ff,#0077ff); color: #04121a; font-size: 13px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,119,255,.3); transition: transform .15s ease, filter .15s ease; }
+.addbtn i { font-style: normal; opacity: .6; }
+.addbtn:hover { transform: translateY(-1px); filter: brightness(1.08); } .addbtn:active { transform: scale(.96); }
+.menu { position: absolute; right: 0; top: 42px; width: 230px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 12px; padding: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.5); z-index: 20; animation: updpop .18s ease both; }
+.menu button { width: 100%; display: flex; justify-content: space-between; align-items: center; background: transparent; border: 0; color: var(--text); padding: 9px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; text-align: left; }
+.menu button:hover { background: rgba(0,170,255,.14); } .menu small { color: var(--muted); font-size: 11px; }
+.chip.warn { background: rgba(255,180,60,.16); color: #f0c27a; }
+.pubbox { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0 0 20px; padding: 14px 16px; border-radius: 12px; background: rgba(255,180,60,.08); border: 1px solid rgba(255,180,60,.3); }
+.pubbox b { display: block; color: #f0c27a; margin-bottom: 3px; } .pubbox span { font-size: 12.5px; color: var(--sub); line-height: 1.5; }
+.pubbtns { display: flex; gap: 8px; flex: none; }
+#addmod { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; }
+#addmod .mback { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+#addmod .modal { position: relative; width: 440px; max-width: calc(100vw - 40px); background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.6); animation: updpop .22s cubic-bezier(.2,1.2,.4,1) both; }
+.mt { display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 600; margin-bottom: 14px; }
+.mt .x { background: transparent; border: 0; color: var(--muted); font-size: 22px; cursor: pointer; line-height: 1; }
+.dz { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 24px 16px; border: 2px dashed var(--border2); border-radius: 12px; color: var(--accent-text); transition: all .15s; }
+.dz.on, .dz:hover { border-color: var(--accent); background: rgba(0,170,255,.06); }
+.dzi { font-size: 26px; } .dz span { font-size: 11.5px; color: var(--muted); } .dzb { display: flex; gap: 8px; margin-top: 8px; }
+.linkrow { display: flex; gap: 8px; margin-top: 12px; } .linkrow input { flex: 1; }
+.warn { margin-top: 12px; padding: 10px; border-radius: 8px; background: rgba(255,180,60,.1); border: 1px solid rgba(255,180,60,.3); font-size: 11.5px; color: #f0c27a; line-height: 1.5; }
+.err { padding: 12px; border-radius: 8px; background: rgba(255,90,90,.1); border: 1px solid rgba(255,90,90,.3); color: #ff9a9a; font-size: 13px; line-height: 1.5; }
+.mbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.busy { display: flex; align-items: center; gap: 12px; padding: 20px 4px; color: var(--sub); }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border2); border-top-color: var(--accent); animation: updspin .8s linear infinite; }
+.pv p { margin: 8px 0 0; font-size: 13px; color: var(--sub); line-height: 1.5; } .pv .sm { font-size: 12px; color: var(--muted); }
+.pvh b { font-size: 16px; display: block; } .pvh span { font-size: 12px; color: var(--muted); }

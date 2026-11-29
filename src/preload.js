@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const invoke = (channel, ...args) => ipcRenderer.invoke(channel, ...args);
 
@@ -24,6 +24,13 @@ contextBridge.exposeInMainWorld('mm', {
   openModsFolder: () => invoke('app:openModsFolder'),
   exportSettings: () => invoke('app:exportSettings'),
   importSettings: () => invoke('app:importSettings'),
+  pickImport: (kind) => invoke('mods:pickImport', kind),
+  inspectMod: (src) => invoke('mods:inspect', src),
+  commitImport: (token) => invoke('mods:commitImport', token),
+  publishMod: (id) => invoke('mods:publish', id),
+  deleteLocal: (id) => invoke('mods:deleteLocal', id),
+  backupNow: () => invoke('app:backupNow'),
+  restoreBackup: () => invoke('app:restoreBackup'),
   checkAppUpdate: () => invoke('app:checkUpdate'),
   installAppUpdate: () => invoke('app:installUpdate'),
   on: (channel, cb) => {
@@ -31,4 +38,12 @@ contextBridge.exposeInMainWorld('mm', {
     if (!allowed.includes(channel)) return;
     ipcRenderer.on(channel, (_e, data) => cb(data));
   }
+});
+
+// Dropping a folder or .zip anywhere on the window: send the paths to the page.
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const paths = [...(e.dataTransfer ? e.dataTransfer.files : [])].map((f) => { try { return webUtils.getPathForFile(f); } catch { return ''; } }).filter(Boolean);
+  if (paths.length) window.postMessage({ mmDrop: paths }, '*');
 });

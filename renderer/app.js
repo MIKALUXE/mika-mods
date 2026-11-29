@@ -5,7 +5,7 @@
   const $modal = document.getElementById('modal-root');
 
   const S = { page: 'mods', mods: [], paused: false, sel: null, profile: null, query: '', filter: 'All',
-    general: {}, info: {}, appUpdate: null, busy: {}, updMsg: '' };
+    general: {}, info: {}, appUpdate: null, busy: {}, updMsg: '', menu: false, add: null };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const thumb = (id) => `<div class="thumb">${(window.THUMBS && window.THUMBS[id]) || ''}</div>`;
@@ -118,12 +118,13 @@
       <div class="card" data-act="profile" data-id="${m.id}" role="button" tabindex="0">
         <div class="thumb-wrap">${thumb(m.id)}</div>
         <div class="card-body">
-          <div class="top"><span class="name">${esc(m.name)}</span>${m.soon ? '<span class="chip muted">Coming soon</span>' : m.installed ? '<span class="chip ok">Installed</span>' : `<span class="chip">${esc(m.tag || '')}</span>`}</div>
+          <div class="top"><span class="name">${esc(m.name)}</span>${m.soon ? '<span class="chip muted">Coming soon</span>' : m.local ? '<span class="chip warn">Local only</span>' : m.installed ? '<span class="chip ok">Installed</span>' : `<span class="chip">${esc(m.tag || '')}</span>`}</div>
           <div class="desc">${esc(m.tagline)}</div>
           <div class="foot">${m.soon || m.installed ? '' : `<button class="btn small primary" data-act="install" data-id="${m.id}">Install</button>`}</div>
         </div>
       </div>`).join('');
-    return `<h1>Library</h1><div class="sub">${S.mods.length} mods</div>${banners()}
+    const menu = S.menu ? `<div class="menu" id="addmenu"><button data-act="addFile"><span>Import from file…</span><small>folder or .zip</small></button><button data-act="addLink"><span>From a link</span><small>GitHub</small></button><button data-act="addClaude"><span>Create with Claude</span><small>copies a prompt</small></button></div>` : '';
+    return `<div class="pagehead"><div><h1>Library</h1><div class="sub">${S.mods.length} mods</div></div><div class="addwrap"><button class="addbtn" data-act="toggleMenu" id="addbtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add mod<i>▾</i></button>${menu}</div></div>${banners()}
       <div class="toolbar"><input class="search" id="q" type="text" placeholder="Search mods" value="${esc(S.query)}">${seg(tags, S.filter, 'data-act="filter"')}</div>
       <div class="grid">${cards || '<div class="empty">No mods match.</div>'}</div>`;
   }
@@ -137,6 +138,7 @@
         <div class="info"><h1>${esc(m.name)}</h1><div class="tagline">${esc(m.tagline)}</div>
           <div class="btns">${actionButtons(m, true)}${updateChip(m)}</div>
           <div class="facts">${facts.map((f) => `<div><small>${f[0]}</small><span>${esc(f[1])}</span></div>`).join('')}</div></div></div>
+      ${m.local ? `<div class="pubbox"><div><b>Local only</b><span>Added from this PC. Only you can see it. Publish it so every install gets it from the Library, with no app update.</span></div><div class="pubbtns"><button class="btn primary" data-act="publish" data-id="${m.id}" ${S.busy['pub-' + m.id] ? 'disabled' : ''}>${S.busy['pub-' + m.id] ? 'Uploading…' : '⬆ Publish to Library'}</button><button class="btn danger" data-act="deleteLocal" data-id="${m.id}">Delete</button></div></div>` : ''}
       <div class="cols"><div class="left">
         ${m.bullets.length ? `<div class="eyebrow">What it does</div><div class="bullets">${m.bullets.map((b) => `<div class="bullet"><i></i><span>${esc(b)}</span></div>`).join('')}</div>` : ''}
         ${m.steps.length ? `<div class="eyebrow">How it works</div><div class="bullets">${m.steps.map((b, i) => `<div class="step"><b>${i + 1}</b><span>${esc(b)}</span></div>`).join('')}</div>` : ''}
@@ -165,12 +167,13 @@
       <div class="group-title">Updates</div><div class="group">
         ${t('autoCheck', 'Check automatically', 'Look for app and mod updates in the background.')}
         <div class="row"><div class="label">Updates repository<div class="desc">GitHub owner/name that mods and app updates come from.</div></div><input type="text" style="width:240px" value="${esc(g.updateRepo)}" data-gen="updateRepo" data-kind="text"></div>
-        <div class="row"><div class="label">Access token<div class="desc">Only needed if the repository is private.</div></div><input type="password" style="width:240px" value="${esc(g.updateToken)}" placeholder="optional" data-gen="updateToken" data-kind="text"></div>
+        <div class="row"><div class="label">Access token<div class="desc">Needed to publish mods (write access) or if the repository is private.</div></div><input type="password" style="width:240px" value="${esc(g.updateToken)}" placeholder="optional" data-gen="updateToken" data-kind="text"></div>
         <div class="row"><div class="label">MIKA Mods ${esc(S.info.version || '')}</div>
           <div style="display:flex;gap:8px"><button class="btn small" data-act="checkMods" ${S.busy.__check ? 'disabled' : ''}>${S.busy.__check ? 'Checking…' : 'Check for mod updates'}</button><button class="btn small" data-act="checkApp">Check for app update</button></div></div>
       </div>
       <div class="group-title">Data</div><div class="group">
         <div class="row"><div class="label">Backup<div class="desc">Export or import all mod settings (token is never exported).</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="export">Export</button><button class="btn small" data-act="import">Import</button></div></div>
+        <div class="row"><div class="label">Backup folder<div class="desc">${esc(g.backupDir || 'Not set. Pick a folder inside OneDrive or Dropbox to keep your added mods and settings in the cloud.')}</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="pickBackup">Choose</button><button class="btn small" data-act="backupNow" ${g.backupDir ? '' : 'disabled'}>Back up now</button><button class="btn small" data-act="restoreBackup" ${g.backupDir ? '' : 'disabled'}>Restore</button></div></div>
         <div class="row"><div class="label">Mods folder<div class="desc">${esc(S.info.modsDir || '')}</div></div><button class="btn small" data-act="openFolder">Open</button></div>
       </div>`;
   }
@@ -178,7 +181,7 @@
   function updateState() {
     const u = S.appUpdate;
     if (u && (u.state === 'downloaded' || u.state === 'ready')) return { k: 'ready', tip: `Update ${u.version || ''} ready: click to restart and update` };
-    if (S.mods.some((m) => m.update)) return { k: 'mods', tip: 'Mod updates available: click to update' };
+    if (S.mods.some((m) => m.update || m.remote)) return { k: 'mods', tip: 'Mod updates available: click to update' };
     if (u && (u.state === 'available' || u.state === 'downloading')) return { k: 'busy', tip: 'Downloading update…' };
     if (S.busy.__all) return { k: 'busy', tip: 'Updating…' };
     if (S.busy.__check || (u && u.state === 'checking')) return { k: 'spin', tip: 'Checking…' };
@@ -189,13 +192,56 @@
     const st = updateState(); const u = S.appUpdate || {};
     const arrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
     if (st.k === 'ready' || st.k === 'mods') {
-      const tag = st.k === 'ready' ? (u.version ? 'v' + esc(u.version) : 'new') : (S.mods.filter((m) => m.update).length + ' mod' + (S.mods.filter((m) => m.update).length === 1 ? '' : 's'));
+      const tag = st.k === 'ready' ? (u.version ? 'v' + esc(u.version) : 'new') : (S.mods.filter((m) => m.update || m.remote).length + ' mod' + (S.mods.filter((m) => m.update || m.remote).length === 1 ? '' : 's'));
       return `<button class="upd-pill ${st.k}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">${arrow}<span>Update</span><b>${tag}</b></button>`;
     }
     if (st.k === 'busy') return `<button class="upd-pill busy" disabled title="${esc(st.tip)}">${arrow}<span>${S.busy.__all ? 'Updating…' : 'Downloading…'}</span></button>`;
     const refresh = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
     return `<button class="upd-ghost ${st.k === 'spin' ? 'spin' : ''}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">${refresh}</button>`;
   }
+
+  const CLAUDE_PROMPT = `Make me a MIKA Mods mod for Windows. A mod is a folder with a mod.json and an entry file.
+mod.json fields: id (lowercase-dashes), name, version (1.0.0), tag, tagline, runs, hotkey, type ("script" for a PowerShell .ps1 or "module" for Node code in index.js), entry (the file name), bullets[], steps[], permissions[], settings[] (each: id, label, type toggle|select|number|text|folder, default).
+Script mods receive their settings as a -Config JSON argument. Module mods export start(api, settings) and stop(handle).
+The mod should: `;
+
+  function openAdd(mode) { S.add = { stage: 'pick', mode }; renderAdd(); }
+  async function inspect(src) {
+    S.add = { stage: 'busy', msg: 'Checking the mod…' }; renderAdd();
+    const r = await mm.inspectMod(src);
+    S.add = r.ok ? { stage: 'preview', preview: r.result } : { stage: 'error', error: r.error };
+    renderAdd();
+  }
+  function renderAdd() {
+    let el = document.getElementById('addmod');
+    if (!S.add) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'addmod'; document.body.appendChild(el); }
+    const a = S.add; let body = '';
+    if (a.stage === 'pick') body = `<div class="dz" id="dz"><div class="dzi">⇪</div><b>Drop a mod folder or .zip here</b><span>or choose one below</span><div class="dzb"><button class="btn small" data-act="addPickFolder">Choose folder</button><button class="btn small" data-act="addPickZip">Choose .zip</button></div></div>
+      <div class="linkrow"><input id="addlink" type="text" placeholder="…or paste a GitHub link to a mod folder" ${a.mode === 'link' ? 'autofocus' : ''}><button class="btn small" data-act="addLinkGo">Add</button></div>
+      <div class="warn">⚠ Mods can run code on your PC. Only add mods you trust. You will see what it does before it installs.</div>`;
+    else if (a.stage === 'busy') body = `<div class="busy"><i class="spinner"></i>${esc(a.msg || 'Working…')}</div>`;
+    else if (a.stage === 'error') body = `<div class="err">${esc(a.error)}</div><div class="mbtns"><button class="btn" data-act="addClose">Close</button></div>`;
+    else if (a.stage === 'preview') { const p = a.preview; body = `<div class="pv"><div class="pvh"><b>${esc(p.name)}</b><span>v${esc(p.version)} · ${p.type === 'script' ? 'PowerShell script' : 'Node module'} · ${p.files} files</span></div>
+      ${p.tagline ? `<p>${esc(p.tagline)}</p>` : ''}${p.runs ? `<p class="sm">Runs: ${esc(p.runs)}</p>` : ''}
+      <div class="eyebrow" style="margin-top:12px">It asks for</div><div class="perms">${(p.permissions.length ? p.permissions : ['Nothing listed. Check the code before you trust it.']).map((x) => `<span class="perm">${esc(x)}</span>`).join('')}</div>
+      ${p.replacing ? `<p class="sm">This replaces your version ${esc(p.replacing)}.</p>` : ''}</div>
+      <div class="warn">⚠ This mod runs code on your PC with your permissions.</div>
+      <div class="mbtns"><button class="btn" data-act="addClose">Cancel</button><button class="btn primary" data-act="addConfirm">Add mod</button></div>`; }
+    el.innerHTML = `<div class="mback" data-act="addClose"></div><div class="modal"><div class="mt">${a.stage === 'preview' ? 'Add this mod?' : 'Add a mod'}<button class="x" data-act="addClose" aria-label="Close">×</button></div>${body}</div>`;
+    const dz = document.getElementById('dz');
+    if (dz) { dz.addEventListener('dragenter', () => dz.classList.add('on')); dz.addEventListener('dragleave', () => dz.classList.remove('on')); }
+  }
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || !e.data || !e.data.mmDrop) return;
+    if (S.add && S.add.stage !== 'pick') return;
+    if (!S.add) { S.page = 'library'; render(); }
+    inspect(e.data.mmDrop[0]);
+  });
+  document.addEventListener('click', (e) => {
+    if (S.menu && !e.target.closest('.addwrap')) { S.menu = false; render(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.add) { S.add = null; renderAdd(); } if (e.key === 'Enter' && S.add && S.add.stage === 'pick' && e.target.id === 'addlink') { const v = e.target.value.trim(); if (v) inspect(v); } });
 
   function render() {
     const keepScroll = document.querySelector('.main') ? document.querySelector('.main').scrollTop : 0;
@@ -256,6 +302,29 @@
       case 'profile': S.profile = id; S.page = 'profile'; return render();
       case 'select': S.sel = id; return render();
       case 'filter': S.filter = el.dataset.v; return render();
+      case 'toggleMenu': S.menu = !S.menu; return render();
+      case 'addFile': S.menu = false; render(); return openAdd('file');
+      case 'addLink': S.menu = false; render(); return openAdd('link');
+      case 'addClaude': S.menu = false; render(); try { await navigator.clipboard.writeText(CLAUDE_PROMPT); toast('Prompt copied. Paste it into Claude.'); } catch { toast("Couldn't copy the prompt"); } return;
+      case 'addClose': S.add = null; return renderAdd();
+      case 'addPickFolder': { const p = await mm.pickImport('folder'); if (p) return inspect(p); return; }
+      case 'addPickZip': { const p = await mm.pickImport('zip'); if (p) return inspect(p); return; }
+      case 'addLinkGo': { const v = (document.getElementById('addlink') || {}).value; if (v && v.trim()) return inspect(v.trim()); return; }
+      case 'addConfirm': {
+        S.add = { ...S.add, stage: 'busy', msg: 'Installing…' }; renderAdd();
+        const r = await mm.commitImport(S.add.preview.token);
+        if (!r.ok) { S.add = { stage: 'error', error: r.error }; return renderAdd(); }
+        const nid = r.result.id; S.add = null; renderAdd(); await load(); S.profile = nid; S.page = 'profile'; render(); toast('Mod added. Install it to start using it.'); return;
+      }
+      case 'publish': {
+        S.busy['pub-' + id] = true; render();
+        const r = await mm.publishMod(id); S.busy['pub-' + id] = false; await load();
+        toast(r.ok ? 'Published. It will appear in every Library in a minute.' : r.error); return;
+      }
+      case 'deleteLocal': { if (!confirm('Delete this mod from this PC? Published copies are not affected.')) return; const r = await mm.deleteLocal(id); if (!r.ok) toast(r.error); else { S.page = 'library'; await load(); } return; }
+      case 'pickBackup': { const p = await mm.pickFolder(); if (p) { S.general = await mm.setGeneral('backupDir', p); toast('Backup folder set.'); render(); } return; }
+      case 'backupNow': { const r = await mm.backupNow(); toast(r.ok ? 'Backed up.' : r.error); return; }
+      case 'restoreBackup': { if (!confirm('Restore mods and settings from the backup folder? This replaces your current settings.')) return; const r = await mm.restoreBackup(); toast(r.ok ? `Restored ${r.result.mods} mod(s).` : r.error); await load(); return; }
       case 'install': return act(id, () => mm.install(id));
       case 'enable': return act(id, () => mm.enable(id));
       case 'disable': return act(id, () => mm.disable(id));

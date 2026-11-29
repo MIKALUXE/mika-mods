@@ -74,7 +74,15 @@ class ModManager extends EventEmitter {
   }
 
   list() {
-    return Object.values(this.manifests).map((m) => {
+    const remote = Object.entries(this.updates).filter(([id, u]) => u.kind === 'new' && !this.manifests[id]).map(([id, u]) => {
+      const r = (this.updater.registry && this.updater.registry.mods && this.updater.registry.mods[id]) || {};
+      return {
+        id, name: r.name || id, version: u.version, tag: 'New', tagline: 'Added to the Library by you or a teammate.', runs: '', hotkey: '',
+        bullets: [], steps: [], permissions: [], schema: [], soon: false, installed: false, enabled: false, status: 'not-installed',
+        values: {}, update: null, remote: true, local: false
+      };
+    });
+    const own = Object.values(this.manifests).map((m) => {
       const st = this.state(m.id);
       let status = 'not-installed';
       if (m.status === 'soon') status = 'soon';
@@ -83,9 +91,11 @@ class ModManager extends EventEmitter {
         id: m.id, name: m.name, version: m.version, tag: m.tag, tagline: m.tagline, runs: m.runs, hotkey: m.hotkey,
         bullets: m.bullets || [], steps: m.steps || [], permissions: m.permissions || [], schema: m.settings || [],
         soon: m.status === 'soon', installed: !!st.installed, enabled: !!st.enabled, status,
-        values: this.settingsFor(m.id), update: this.updates[m.id] || null
+        values: this.settingsFor(m.id), update: this.updates[m.id] || null,
+        local: !!(m.dir && fs.existsSync(path.join(m.dir, '.local'))), remote: false
       };
-    }).sort((a, b) => (a.soon - b.soon) || a.name.localeCompare(b.name));
+    });
+    return [...own, ...remote].sort((a, b) => (a.soon - b.soon) || a.name.localeCompare(b.name));
   }
 
   changed() { this.emit('changed'); }
@@ -231,6 +241,7 @@ class ModManager extends EventEmitter {
 
   // ---- user actions ----------------------------------------------------
   async install(id) {
+    if (!this.manifests[id] && this.updates[id] && this.updates[id].kind === 'new') await this.updateMod(id);
     const m = this.manifests[id];
     if (!m || m.status === 'soon') return;
     this.saveState(id, { installed: true, enabled: true });
