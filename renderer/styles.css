@@ -244,7 +244,7 @@ input.search { width: 320px; height: 44px; padding: 0 16px; border-radius: 10px;
 /* Top bar sits above the scrolling content instead of floating over it */
 .shell { position: relative; }
 .main { margin-top: 40px; padding-top: 14px; }
-.topbar { background: var(--bg); width: calc(100% - 232px); }
+.topbar { background: var(--bg); width: calc(env(titlebar-area-width, calc(100% - 140px)) - 232px); }
 .upd-pill.ready, .upd-pill.mods { animation-duration: .7s, 3.2s; }
 .crumb { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 .flist { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; padding: 4px; }
