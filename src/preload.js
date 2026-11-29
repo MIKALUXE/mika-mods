@@ -31,6 +31,12 @@ contextBridge.exposeInMainWorld('mm', {
   deleteLocal: (id) => invoke('mods:deleteLocal', id),
   backupNow: () => invoke('app:backupNow'),
   restoreBackup: () => invoke('app:restoreBackup'),
+  googleProfile: () => invoke('google:profile'),
+  googleSignIn: () => invoke('google:signIn'),
+  googleSignOut: () => invoke('google:signOut'),
+  googleSetSync: (on) => invoke('google:setSync', on),
+  googleUpload: () => invoke('google:upload'),
+  googleRestore: () => invoke('google:restore'),
   checkAppUpdate: () => invoke('app:checkUpdate'),
   installAppUpdate: () => invoke('app:installUpdate'),
   on: (channel, cb) => {

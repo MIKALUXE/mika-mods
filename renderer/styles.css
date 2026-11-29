@@ -223,3 +223,9 @@ input.search { width: 320px; height: 44px; padding: 0 16px; border-radius: 10px;
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border2); border-top-color: var(--accent); animation: updspin .8s linear infinite; }
 .pv p { margin: 8px 0 0; font-size: 13px; color: var(--sub); line-height: 1.5; } .pv .sm { font-size: 12px; color: var(--muted); }
 .pvh b { font-size: 16px; display: block; } .pvh span { font-size: 12px; color: var(--muted); }
+
+.avatar { width: 30px; height: 30px; border-radius: 50%; margin-left: 10px; padding: 0; border: 2px solid var(--border2); overflow: hidden; cursor: pointer; background: linear-gradient(145deg,#33c1ff,#0077ff); color: #04121a; font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s ease, border-color .15s; }
+.avatar:hover { transform: scale(1.08); border-color: var(--accent); } .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.big { width: 44px; height: 44px; margin: 0; cursor: default; font-size: 18px; } .avatar.big:hover { transform: none; border-color: var(--border2); }
+.gcard { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 4px 16px; margin-bottom: 22px; }
+.gwho { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); } .gwho div { flex: 1; } .gwho b { display: block; } .gwho small { color: var(--muted); }

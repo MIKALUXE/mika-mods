@@ -5,7 +5,7 @@
   const $modal = document.getElementById('modal-root');
 
   const S = { page: 'mods', mods: [], paused: false, sel: null, profile: null, query: '', filter: 'All',
-    general: {}, info: {}, appUpdate: null, busy: {}, updMsg: '', menu: false, add: null };
+    general: {}, info: {}, appUpdate: null, busy: {}, updMsg: '', menu: false, add: null, gp: { signedIn: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const thumb = (id) => `<div class="thumb">${(window.THUMBS && window.THUMBS[id]) || ''}</div>`;
@@ -171,6 +171,7 @@
         <div class="row"><div class="label">MIKA Mods ${esc(S.info.version || '')}</div>
           <div style="display:flex;gap:8px"><button class="btn small" data-act="checkMods" ${S.busy.__check ? 'disabled' : ''}>${S.busy.__check ? 'Checking…' : 'Check for mod updates'}</button><button class="btn small" data-act="checkApp">Check for app update</button></div></div>
       </div>
+      <div class="group-title" id="google">Google account</div>${googleCard()}
       <div class="group-title">Data</div><div class="group">
         <div class="row"><div class="label">Backup<div class="desc">Export or import all mod settings (token is never exported).</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="export">Export</button><button class="btn small" data-act="import">Import</button></div></div>
         <div class="row"><div class="label">Backup folder<div class="desc">${esc(g.backupDir || 'Not set. Pick a folder inside OneDrive or Dropbox to keep your added mods and settings in the cloud.')}</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="pickBackup">Choose</button><button class="btn small" data-act="backupNow" ${g.backupDir ? '' : 'disabled'}>Back up now</button><button class="btn small" data-act="restoreBackup" ${g.backupDir ? '' : 'disabled'}>Restore</button></div></div>
@@ -187,6 +188,24 @@
     if (S.busy.__check || (u && u.state === 'checking')) return { k: 'spin', tip: 'Checking…' };
     if (u && u.state === 'error') return { k: 'none', tip: 'Update check failed: ' + (u.message || 'unknown error') };
     return { k: 'none', tip: 'Up to date. Click to check for updates' };
+  }
+  function avatar() {
+    const p = S.gp || {};
+    if (!p.signedIn) return '';
+    const ini = esc((p.name || p.email || '?').trim().charAt(0).toUpperCase());
+    return `<button class="avatar" data-act="goGoogle" title="${esc(p.name)} · ${esc(p.email)}" aria-label="Google account">${p.picture ? `<img src="${p.picture}" alt="">` : ini}</button>`;
+  }
+  function googleCard() {
+    const p = S.gp || {}; const g = S.general;
+    if (p.signedIn) {
+      const ini = esc((p.name || p.email || '?').trim().charAt(0).toUpperCase());
+      return `<div class="gcard"><div class="gwho"><span class="avatar big">${p.picture ? `<img src="${p.picture}" alt="">` : ini}</span><div><b>${esc(p.name)}</b><small>${esc(p.email)}</small></div><button class="btn small" data-act="gSignOut">Sign out</button></div>
+        <div class="row"><div class="label">Sync to Google Drive<div class="desc">Your added mods and settings are kept in a hidden folder only this app can see.${p.last ? ' Last synced ' + new Date(p.last).toLocaleString() + '.' : ''}</div></div>${toggle(p.sync, 'data-act="gSync"')}</div>
+        <div class="row"><div class="label">Manual sync<div class="desc">Back up now, or restore on a new PC.</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="gUpload">Back up now</button><button class="btn small" data-act="gRestore">Restore</button></div></div></div>`;
+    }
+    return `<div class="gcard"><div class="row" style="border:0"><div class="label">Sign in with Google<div class="desc">Show your avatar and sync mods and settings to your Google Drive. Only a hidden app folder is used, never your other files.</div></div><button class="btn primary" data-act="gSignIn" ${(g.googleClientId && g.googleClientSecret) ? '' : 'disabled'}>Sign in</button></div>
+      <div class="row"><div class="label">Google client ID<div class="desc">From your Google Cloud project (OAuth client, type Desktop app).</div></div><input type="text" style="width:240px" value="${esc(g.googleClientId)}" placeholder="…apps.googleusercontent.com" data-gen="googleClientId" data-kind="text"></div>
+      <div class="row"><div class="label">Google client secret<div class="desc">Stays on this PC.</div></div><input type="password" style="width:240px" value="${esc(g.googleClientSecret)}" data-gen="googleClientSecret" data-kind="text"></div></div>`;
   }
   function updateIcon() {
     const st = updateState(); const u = S.appUpdate || {};
@@ -254,7 +273,7 @@ The mod should: `;
       <div class="nav">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</div><div class="spacer"></div>
       <div class="status-card"><div class="row" style="border:0;padding:0"><span class="dot ${running && !S.paused ? '' : 'off'}"></span>${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</div>
       <button class="btn small" style="width:100%" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}">${S.paused ? 'Resume all' : 'Pause all'}</button></div>
-    </aside><main class="main">${page}</main><div class="topbar"><div class="upd-slot">${updateIcon()}</div></div></div>`;
+    </aside><main class="main">${page}</main><div class="topbar"><div class="upd-slot">${updateIcon()}${avatar()}</div></div></div>`;
     const main = document.querySelector('.main'); if (main) main.scrollTop = keepScroll;
     document.querySelectorAll('.thumb-wrap, .mini-thumb').forEach((w) => {
       const t = w.querySelector('.thumb'); if (!t) return;
@@ -302,6 +321,12 @@ The mod should: `;
       case 'profile': S.profile = id; S.page = 'profile'; return render();
       case 'select': S.sel = id; return render();
       case 'filter': S.filter = el.dataset.v; return render();
+      case 'goGoogle': S.page = 'general'; render(); setTimeout(() => { const el = document.getElementById('google'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); return;
+      case 'gSignIn': { toast('Finish signing in in your browser…'); const r = await mm.googleSignIn(); if (r.ok) { S.gp = r.result; toast('Signed in as ' + r.result.name); } else toast(r.error); return render(); }
+      case 'gSignOut': { const r = await mm.googleSignOut(); S.gp = r.result || { signedIn: false }; toast('Signed out.'); return render(); }
+      case 'gSync': S.gp = await mm.googleSetSync(!S.gp.sync); return render();
+      case 'gUpload': { const r = await mm.googleUpload(); S.gp = await mm.googleProfile(); toast(r.ok ? 'Backed up to Google Drive.' : r.error); return render(); }
+      case 'gRestore': { if (!confirm('Restore mods and settings from Google Drive? This replaces your current settings.')) return; const r = await mm.googleRestore(); toast(r.ok ? `Restored ${r.result.mods} mod(s).` : r.error); await load(); return; }
       case 'toggleMenu': S.menu = !S.menu; return render();
       case 'addFile': S.menu = false; render(); return openAdd('file');
       case 'addLink': S.menu = false; render(); return openAdd('link');
@@ -387,8 +412,9 @@ The mod should: `;
     hideTimers.set(el, setTimeout(() => el.classList.remove('scrolling'), 900));
   }, true);
 
-  mm.on('changed', () => load());
+  mm.on('changed', () => { mm.googleProfile().then((p) => { S.gp = p; }).catch(() => {}); load(); });
   mm.on('app-update', (s) => { S.appUpdate = s; render(); });
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
+  mm.googleProfile().then((p) => { S.gp = p; render(); }).catch(() => {});
   load();
 })();

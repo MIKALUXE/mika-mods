@@ -7,6 +7,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let store, manager, win, tray;
 let quitting = false;
+let googleSync = () => {};
 let appUpdate = { state: 'idle' };
 let updaterCheck = async () => ({ state: 'dev', message: 'Updates work in the installed app.' });
 let updaterInstall = () => {};
@@ -119,9 +120,27 @@ function registerIpc() {
   ipcMain.handle('mods:remove', (_e, id) => manager.remove(id));
   ipcMain.handle('mods:enable', (_e, id) => manager.enable(id));
   ipcMain.handle('mods:disable', (_e, id) => manager.disable(id));
+  const guard = async (fn) => { try { return { ok: true, result: await fn() }; } catch (e) { return { ok: false, error: e.message || String(e) }; } };
+  const { Google } = require('./google');
+  const google = new Google(store, manager);
+  ipcMain.handle('google:profile', () => google.profile());
+  ipcMain.handle('google:signIn', async () => { const r = await guard(() => google.signIn()); if (r.ok && google.acct().sync) guard(() => google.upload()); if (win && !win.isDestroyed()) win.webContents.send('changed'); return r; });
+  ipcMain.handle('google:signOut', async () => { const r = await guard(() => google.signOut()); if (win && !win.isDestroyed()) win.webContents.send('changed'); return r; });
+  ipcMain.handle('google:setSync', (_e, on) => google.setSync(on));
+  ipcMain.handle('google:upload', () => guard(() => google.upload()));
+  ipcMain.handle('google:restore', () => guard(async () => {
+    const r = await google.download();
+    if (r.settings) {
+      const g = store.get('general', {});
+      const incoming = r.settings; incoming.general = { ...(incoming.general || {}), updateToken: g.updateToken, googleClientId: g.googleClientId, googleClientSecret: g.googleClientSecret, backupDir: g.backupDir };
+      store.replace({ ...store.all(), ...incoming, google: store.get('google', null) });
+    }
+    manager.discover(); await manager.stopAll(); await manager.startEnabled(); manager.changed();
+    return { mods: r.mods };
+  }));
+  googleSync = () => { try { if (google.acct() && google.acct().sync) google.upload().catch(() => {}); } catch { /* ignore */ } };
   const { Importer } = require('./importer');
   const importer = new Importer(manager);
-  const guard = async (fn) => { try { return { ok: true, result: await fn() }; } catch (e) { return { ok: false, error: e.message || String(e) }; } };
   ipcMain.handle('mods:pickImport', async (_e, kind) => {
     const r = await dialog.showOpenDialog(win, kind === 'zip'
       ? { properties: ['openFile'], filters: [{ name: 'Mod zip', extensions: ['zip'] }] }
@@ -129,9 +148,9 @@ function registerIpc() {
     return r.canceled ? null : r.filePaths[0];
   });
   ipcMain.handle('mods:inspect', (_e, src) => guard(() => importer.inspect(String(src))));
-  ipcMain.handle('mods:commitImport', (_e, token) => guard(async () => { const r = await importer.commit(token); backupNow(); return r; }));
+  ipcMain.handle('mods:commitImport', (_e, token) => guard(async () => { const r = await importer.commit(token); backupNow(); googleSync(); return r; }));
   ipcMain.handle('mods:publish', (_e, id) => guard(() => importer.publish(id)));
-  ipcMain.handle('mods:deleteLocal', (_e, id) => guard(async () => { await importer.deleteLocal(id); backupNow(); }));
+  ipcMain.handle('mods:deleteLocal', (_e, id) => guard(async () => { await importer.deleteLocal(id); backupNow(); googleSync(); }));
   ipcMain.handle('app:backupNow', () => guard(async () => backupNow(true)));
   ipcMain.handle('app:restoreBackup', () => guard(async () => {
     const dir = general().backupDir;
@@ -248,6 +267,7 @@ app.whenReady().then(async () => {
   globalShortcut.register('CommandOrControl+Alt+Shift+P', () => (manager.paused ? manager.resumeAll() : manager.pauseAll()).then(refreshTray));
 
   try { backupNow(); } catch { /* backup folder missing or offline */ }
+  setTimeout(() => googleSync(), 12000);
   // Look for mod updates in the background (never blocks start-up)
   if (g.autoCheck) setTimeout(() => manager.checkUpdates().catch(() => {}), 5000);
 });
