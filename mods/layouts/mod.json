@@ -1,25 +1,32 @@
 {
   "id": "layouts",
   "name": "Window layouts",
-  "version": "0.0.0",
-  "status": "soon",
+  "version": "1.0.0",
   "tag": "Window",
-  "tagline": "Snap windows into layouts you design yourself",
-  "runs": "In the background",
-  "hotkey": "Shift + drag",
+  "tagline": "Snap windows to halves, quarters and center with hotkeys",
+  "runs": "Always in background",
+  "hotkey": "Ctrl + Alt + arrows",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
-    "Split the screen into zones you draw",
-    "Drag a window and hold Shift to snap it into a zone",
-    "Save different layouts for different tasks"
+    "Left half, right half, top, bottom and full screen",
+    "Center a window in one press",
+    "Works on whichever monitor the window is on"
   ],
   "steps": [
-    "Draw or pick a layout",
-    "Drag a window",
-    "Hold Shift and drop it in a zone"
+    "Click a window",
+    "Press Ctrl + Alt + Left or Right",
+    "Ctrl + Alt + Enter for full screen, C to center"
   ],
   "permissions": [
-    "Moves and resizes windows",
-    "Reads the mouse position"
+    "Moves and resizes the window you are using"
   ],
-  "settings": []
+  "settings": [
+    {
+      "id": "mod",
+      "label": "Modifier keys",
+      "type": "text",
+      "default": "Control+Alt"
+    }
+  ]
 }

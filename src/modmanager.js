@@ -140,6 +140,7 @@ class ModManager extends EventEmitter {
       log: (...a) => this.log(id, a.join(' ')),
       settings: () => this.settingsFor(id),
       paste: () => this.paste(),
+      mods: { list: () => this.list().filter((x) => x.installed && x.id !== id).map((x) => ({ id: x.id, name: x.name, enabled: x.enabled })), enable: (i) => this.enable(i), disable: (i) => this.disable(i) },
       isWindows: IS_WIN
     };
   }

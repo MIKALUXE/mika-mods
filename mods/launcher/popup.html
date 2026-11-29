@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#15181d;color:#e8eaee;font:13px 'Segoe UI',sans-serif;-webkit-user-select:none;overflow:hidden}body{border:1px solid #2f343d;border-radius:12px;box-sizing:border-box}input,select,textarea{background:#0f1115;border:1px solid #22262d;color:#e8eaee;border-radius:8px;padding:8px 10px;outline:none;font:inherit}input:focus,select:focus,textarea:focus{border-color:#00aaff}button{border:1px solid #2f343d;background:transparent;color:#aab0bb;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}button:hover{color:#fff;border-color:#00aaff}
+#q{width:calc(100% - 28px);margin:14px;font-size:16px;padding:12px 14px}#l{padding:0 14px}
+.it{display:flex;justify-content:space-between;padding:9px 12px;border-radius:8px;cursor:pointer}.it small{color:#8b919c}
+.it.sel{background:rgba(0,170,255,.18)}.empty{color:#8b919c;padding:18px;text-align:center}</style></head><body>
+<input id="q" placeholder="Type to open an app, folder or turn a mod on or off" autofocus><div id="l"></div>
+<script>
+const Q=document.getElementById('q'),L=document.getElementById('l');let v=[],sel=0,seq=0;
+const label={app:'App',folder:'Folder',file:'File',mod:'Mod',url:'Link'};
+async function draw(){const my=++seq;const r=await window.launch.query(Q.value);if(my!==seq)return;v=r;if(sel>=v.length)sel=Math.max(0,v.length-1);
+L.innerHTML=v.length?'':'<div class="empty">'+(Q.value?'No matches':'Start typing')+'</div>';
+v.forEach((x,i)=>{const e=document.createElement('div');e.className='it'+(i===sel?' sel':'');const n=document.createElement('span');n.textContent=x.name;const s=document.createElement('small');s.textContent=label[x.kind]||'';e.append(n,s);e.onclick=()=>window.launch.run(x);L.appendChild(e)})}
+Q.oninput=()=>{sel=0;draw()};window.launch.onOpen(()=>{Q.value='';sel=0;draw();Q.focus()});
+addEventListener('keydown',e=>{if(e.key==='Escape')window.launch.close();else if(e.key==='ArrowDown'){sel=Math.min(v.length-1,sel+1);draw();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);draw();e.preventDefault()}else if(e.key==='Enter'&&v[sel])window.launch.run(v[sel])});
+draw();
+</script></body></html>

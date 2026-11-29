@@ -34,7 +34,7 @@
     let t = document.getElementById('toast');
     if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
     t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
-    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2800);
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 3400);
   }
 
   // ---------- shared pieces ----------
@@ -72,7 +72,7 @@
       <button class="${c}" data-act="log" data-id="${m.id}">Log</button>
       <button class="${c} danger" data-act="remove" data-id="${m.id}" ${b ? 'disabled' : ''}>Remove</button>`;
   }
-  function updateChip(m) { return m.update ? `<span class="chip accent">Update ${esc(m.update.version)}</span>` : ''; }
+  function updateChip(m) { return m.update ? `<button class="btn small primary updbtn" data-act="updateOne" data-id="${m.id}" ${S.busy['upd-' + m.id] ? 'disabled' : ''}>${S.busy['upd-' + m.id] ? 'Updating…' : 'Update to ' + esc(m.update.version)}</button>` : ''; }
 
   // ---------- pages ----------
   function banners() {
@@ -200,12 +200,13 @@
     if (p.signedIn) {
       const ini = esc((p.name || p.email || '?').trim().charAt(0).toUpperCase());
       return `<div class="gcard"><div class="gwho"><span class="avatar big">${p.picture ? `<img src="${p.picture}" alt="">` : ini}</span><div><b>${esc(p.name)}</b><small>${esc(p.email)}</small></div><button class="btn small" data-act="gSignOut">Sign out</button></div>
-        <div class="row"><div class="label">Sync to Google Drive<div class="desc">Your added mods and settings are kept in a hidden folder only this app can see.${p.last ? ' Last synced ' + new Date(p.last).toLocaleString() + '.' : ''}</div></div>${toggle(p.sync, 'data-act="gSync"')}</div>
+        <div class="row"><div class="label">Drive folder<div class="desc">${p.folder ? esc(p.folder.name) + ' (your mods and settings are stored here)' : 'Choose where your mods are stored in Google Drive.'}</div></div><button class="btn small ${p.folder ? '' : 'primary'}" data-act="gPick">${p.folder ? 'Change' : 'Choose folder'}</button></div>
+        <div class="row"><div class="label">Sync to Google Drive<div class="desc">Added mods and settings are copied to that folder after every change.${p.last ? ' Last synced ' + new Date(p.last).toLocaleString() + '.' : ''}</div></div>${toggle(p.sync, 'data-act="gSync"')}</div>
         <div class="row"><div class="label">Manual sync<div class="desc">Back up now, or restore on a new PC.</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="gUpload">Back up now</button><button class="btn small" data-act="gRestore">Restore</button></div></div></div>`;
     }
-    return `<div class="gcard"><div class="row" style="border:0"><div class="label">Sign in with Google<div class="desc">Show your avatar and sync mods and settings to your Google Drive. Only a hidden app folder is used, never your other files.</div></div><button class="btn primary" data-act="gSignIn" ${(g.googleClientId && g.googleClientSecret) ? '' : 'disabled'}>Sign in</button></div>
-      <div class="row"><div class="label">Google client ID<div class="desc">From your Google Cloud project (OAuth client, type Desktop app).</div></div><input type="text" style="width:240px" value="${esc(g.googleClientId)}" placeholder="…apps.googleusercontent.com" data-gen="googleClientId" data-kind="text"></div>
-      <div class="row"><div class="label">Google client secret<div class="desc">Stays on this PC.</div></div><input type="password" style="width:240px" value="${esc(g.googleClientSecret)}" data-gen="googleClientSecret" data-kind="text"></div></div>`;
+    return `<div class="gcard"><div class="row" style="border:0"><div class="label">Sign in with Google<div class="desc">Show your avatar and sync mods and settings to your Google Drive. Only a hidden app folder is used, never your other files.</div></div><button class="btn primary" data-act="gSignIn" ${((g.googleClientId && g.googleClientSecret) || (S.gp && S.gp.builtin)) ? '' : 'disabled'}>Sign in</button></div>
+      ${(S.gp && S.gp.builtin) ? '' : `<div class="row"><div class="label">Google client ID<div class="desc">From your Google Cloud project (OAuth client, type Desktop app).</div></div><input type="text" style="width:240px" value="${esc(g.googleClientId)}" placeholder="…apps.googleusercontent.com" data-gen="googleClientId" data-kind="text"></div>
+      <div class="row"><div class="label">Google client secret<div class="desc">Stays on this PC.</div></div><input type="password" style="width:240px" value="${esc(g.googleClientSecret)}" data-gen="googleClientSecret" data-kind="text"></div>`}</div>`;
   }
   function updateIcon() {
     const st = updateState(); const u = S.appUpdate || {};
@@ -224,6 +225,13 @@ mod.json fields: id (lowercase-dashes), name, version (1.0.0), tag, tagline, run
 Script mods receive their settings as a -Config JSON argument. Module mods export start(api, settings) and stop(handle).
 The mod should: `;
 
+  async function openDrive() { S.add = { stage: 'drive', stack: [{ id: 'root', name: 'My Drive' }], list: null }; renderAdd(); return driveLoad(); }
+  async function driveLoad() {
+    const top = S.add.stack[S.add.stack.length - 1]; S.add.list = null; renderAdd();
+    const r = await mm.googleFolders(top.id);
+    if (!S.add || S.add.stage !== 'drive') return;
+    S.add.list = r.ok ? r.result : []; S.add.err = r.ok ? '' : r.error; renderAdd();
+  }
   function openAdd(mode) { S.add = { stage: 'pick', mode }; renderAdd(); }
   async function inspect(src) {
     S.add = { stage: 'busy', msg: 'Checking the mod…' }; renderAdd();
@@ -239,6 +247,13 @@ The mod should: `;
     if (a.stage === 'pick') body = `<div class="dz" id="dz"><div class="dzi">⇪</div><b>Drop a mod folder or .zip here</b><span>or choose one below</span><div class="dzb"><button class="btn small" data-act="addPickFolder">Choose folder</button><button class="btn small" data-act="addPickZip">Choose .zip</button></div></div>
       <div class="linkrow"><input id="addlink" type="text" placeholder="…or paste a GitHub link to a mod folder" ${a.mode === 'link' ? 'autofocus' : ''}><button class="btn small" data-act="addLinkGo">Add</button></div>
       <div class="warn">⚠ Mods can run code on your PC. Only add mods you trust. You will see what it does before it installs.</div>`;
+    else if (a.stage === 'drive') {
+      const top = a.stack[a.stack.length - 1];
+      body = `<div class="crumb">${a.stack.length > 1 ? '<button class="btn small" data-act="dBack">← Back</button>' : ''}<span>${esc(a.stack.map((x) => x.name).join(' / '))}</span></div>
+      <div class="flist">${a.list === null ? '<div class="busy"><i class="spinner"></i>Loading…</div>' : a.err ? `<div class="err">${esc(a.err)}</div>` : a.list.length ? a.list.map((f) => `<button class="fitem" data-act="dNav" data-id="${esc(f.id)}" data-name="${esc(f.name)}"><span>📁</span>${esc(f.name)}</button>`).join('') : '<div class="empty" style="padding:16px">No folders here.</div>'}</div>
+      <div class="linkrow"><input id="dname" type="text" placeholder="New folder name, for example MIKA Mods"><button class="btn small" data-act="dMk">Create</button></div>
+      <div class="mbtns"><button class="btn" data-act="addClose">Cancel</button><button class="btn primary" data-act="dUse" ${top.id === 'root' ? 'disabled' : ''}>Use this folder</button></div>`;
+    }
     else if (a.stage === 'busy') body = `<div class="busy"><i class="spinner"></i>${esc(a.msg || 'Working…')}</div>`;
     else if (a.stage === 'error') body = `<div class="err">${esc(a.error)}</div><div class="mbtns"><button class="btn" data-act="addClose">Close</button></div>`;
     else if (a.stage === 'preview') { const p = a.preview; body = `<div class="pv"><div class="pvh"><b>${esc(p.name)}</b><span>v${esc(p.version)} · ${p.type === 'script' ? 'PowerShell script' : 'Node module'} · ${p.files} files</span></div>
@@ -247,7 +262,7 @@ The mod should: `;
       ${p.replacing ? `<p class="sm">This replaces your version ${esc(p.replacing)}.</p>` : ''}</div>
       <div class="warn">⚠ This mod runs code on your PC with your permissions.</div>
       <div class="mbtns"><button class="btn" data-act="addClose">Cancel</button><button class="btn primary" data-act="addConfirm">Add mod</button></div>`; }
-    el.innerHTML = `<div class="mback" data-act="addClose"></div><div class="modal"><div class="mt">${a.stage === 'preview' ? 'Add this mod?' : 'Add a mod'}<button class="x" data-act="addClose" aria-label="Close">×</button></div>${body}</div>`;
+    el.innerHTML = `<div class="mback" data-act="addClose"></div><div class="modal"><div class="mt">${a.stage === 'preview' ? 'Add this mod?' : a.stage === 'drive' ? 'Choose a Google Drive folder' : 'Add a mod'}<button class="x" data-act="addClose" aria-label="Close">×</button></div>${body}</div>`;
     const dz = document.getElementById('dz');
     if (dz) { dz.addEventListener('dragenter', () => dz.classList.add('on')); dz.addEventListener('dragleave', () => dz.classList.remove('on')); }
   }
@@ -322,11 +337,17 @@ The mod should: `;
       case 'select': S.sel = id; return render();
       case 'filter': S.filter = el.dataset.v; return render();
       case 'goGoogle': S.page = 'general'; render(); setTimeout(() => { const el = document.getElementById('google'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); return;
-      case 'gSignIn': { toast('Finish signing in in your browser…'); const r = await mm.googleSignIn(); if (r.ok) { S.gp = r.result; toast('Signed in as ' + r.result.name); } else toast(r.error); return render(); }
+      case 'gSignIn': { toast('Finish signing in in your browser…'); const r = await mm.googleSignIn(); if (r.ok) { S.gp = r.result; toast('Signed in as ' + r.result.name); render(); if (!r.result.folder) openDrive(); return; } else toast(r.error); return render(); }
       case 'gSignOut': { const r = await mm.googleSignOut(); S.gp = r.result || { signedIn: false }; toast('Signed out.'); return render(); }
       case 'gSync': S.gp = await mm.googleSetSync(!S.gp.sync); return render();
       case 'gUpload': { const r = await mm.googleUpload(); S.gp = await mm.googleProfile(); toast(r.ok ? 'Backed up to Google Drive.' : r.error); return render(); }
       case 'gRestore': { if (!confirm('Restore mods and settings from Google Drive? This replaces your current settings.')) return; const r = await mm.googleRestore(); toast(r.ok ? `Restored ${r.result.mods} mod(s).` : r.error); await load(); return; }
+      case 'updateOne': { S.busy['upd-' + id] = true; render(); const r = await mm.updateMod(id); S.busy['upd-' + id] = false; await load(); toast(r.ok ? 'Mod updated.' : 'Update failed: ' + r.error); return; }
+      case 'gPick': return openDrive();
+      case 'dNav': S.add.stack = [...S.add.stack, { id, name: el.dataset.name }]; return driveLoad();
+      case 'dBack': S.add.stack = S.add.stack.slice(0, -1); return driveLoad();
+      case 'dMk': { const name = (document.getElementById('dname') || {}).value; if (!name || !name.trim()) return; const top = S.add.stack[S.add.stack.length - 1]; const r = await mm.googleMkdir(name.trim(), top.id); if (!r.ok) { toast(r.error); return; } S.add.stack = [...S.add.stack, { id: r.result.id, name: r.result.name }]; return driveLoad(); }
+      case 'dUse': { const top = S.add.stack[S.add.stack.length - 1]; if (top.id === 'root') { toast('Open or create a folder first.'); return; } const r = await mm.googleSetFolder(top.id, top.name); if (!r.ok) { toast(r.error); return; } S.gp = r.result; S.add = null; renderAdd(); render(); toast('Drive folder set. Syncing…'); return; }
       case 'toggleMenu': S.menu = !S.menu; return render();
       case 'addFile': S.menu = false; render(); return openAdd('file');
       case 'addLink': S.menu = false; render(); return openAdd('link');

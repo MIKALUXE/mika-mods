@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#15181d;color:#e8eaee;font:13px 'Segoe UI',sans-serif;-webkit-user-select:none;overflow:hidden}body{border:1px solid #2f343d;border-radius:12px;box-sizing:border-box}input,select,textarea{background:#0f1115;border:1px solid #22262d;color:#e8eaee;border-radius:8px;padding:8px 10px;outline:none;font:inherit}input:focus,select:focus,textarea:focus{border-color:#00aaff}button{border:1px solid #2f343d;background:transparent;color:#aab0bb;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}button:hover{color:#fff;border-color:#00aaff}
+body{display:flex}#side{width:170px;border-right:1px solid #22262d;display:flex;flex-direction:column;padding:10px;gap:6px;box-sizing:border-box}
+#list{flex:1;overflow:auto}.n{padding:7px 9px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#aab0bb}.n.sel{background:rgba(0,170,255,.18);color:#fff}
+#main{flex:1;display:flex;flex-direction:column;padding:10px;gap:8px;min-width:0}#t{flex:1;resize:none;-webkit-user-select:text}#bar{display:flex;justify-content:space-between;color:#8b919c;font-size:11px;align-items:center}</style></head><body>
+<div id="side"><button id="add">+ New note</button><div id="list"></div></div>
+<div id="main"><textarea id="t" placeholder="Write something…" autofocus></textarea><div id="bar"><span id="s">Saved</span><button id="d">Delete</button></div></div>
+<script>
+let notes=[],cur=null,tm;const L=document.getElementById('list'),T=document.getElementById('t'),Sx=document.getElementById('s');
+function title(n){return (n.text.trim().split('\n')[0]||'Empty note').slice(0,40)}
+function draw(){L.innerHTML='';notes.forEach(n=>{const e=document.createElement('div');e.className='n'+(n.id===cur?' sel':'');e.textContent=title(n);e.onclick=()=>{cur=n.id;T.value=n.text;draw();T.focus()};L.appendChild(e)})}
+async function load(){notes=await window.notes.get();if(!notes.find(n=>n.id===cur))cur=notes[0].id;T.value=notes.find(n=>n.id===cur).text;draw();T.focus()}
+T.oninput=()=>{const n=notes.find(x=>x.id===cur);n.text=T.value;Sx.textContent='Saving…';draw();clearTimeout(tm);tm=setTimeout(async()=>{await window.notes.save(cur,T.value);Sx.textContent='Saved'},400)};
+document.getElementById('add').onclick=async()=>{notes=await window.notes.add();cur=notes[0].id;T.value='';draw();T.focus()};
+document.getElementById('d').onclick=async()=>{notes=await window.notes.del(cur);cur=notes[0].id;T.value=notes[0].text;draw()};
+window.notes.onOpen(load);addEventListener('keydown',e=>{if(e.key==='Escape')window.notes.close()});load();
+</script></body></html>

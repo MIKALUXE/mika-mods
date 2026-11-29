@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#15181d;color:#e8eaee;font:13px 'Segoe UI',sans-serif;-webkit-user-select:none;overflow:hidden}body{border:1px solid #2f343d;border-radius:12px;box-sizing:border-box}input,select,textarea{background:#0f1115;border:1px solid #22262d;color:#e8eaee;border-radius:8px;padding:8px 10px;outline:none;font:inherit}input:focus,select:focus,textarea:focus{border-color:#00aaff}button{border:1px solid #2f343d;background:transparent;color:#aab0bb;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}button:hover{color:#fff;border-color:#00aaff}
+.w{padding:16px;display:flex;flex-direction:column;gap:10px}.r{display:flex;gap:8px}.r>*{flex:1;min-width:0}#a{font-size:20px}
+#o{font-size:28px;font-weight:700;color:#00aaff;margin-top:6px}small{color:#8b919c}.sw{flex:none!important;width:40px}</style></head><body><div class="w">
+<input id="a" value="100" inputmode="decimal" autofocus>
+<div class="r"><select id="f"></select><button class="sw" id="s" title="Swap">⇄</button><select id="t"></select></div>
+<div id="o">…</div><small id="n">Enter copies the result. Esc closes.</small></div>
+<script>
+const C=['USD','EUR','ILS','GBP','CNY','JPY','CAD','AUD','CHF','TRY','AED'];const F=document.getElementById('f'),T=document.getElementById('t'),A=document.getElementById('a'),O=document.getElementById('o'),N=document.getElementById('n');
+for(const s of [F,T])C.forEach(c=>{const o=document.createElement('option');o.textContent=c;s.appendChild(o)});
+let res='';async function calc(){const v=parseFloat(A.value.replace(',','.'));if(!(v>=0)){O.textContent='…';return}const r=await window.cur.rate(F.value,T.value);if(!r.ok){O.textContent='No rate';N.textContent='Could not reach the rates service.';return}
+res=(v*r.rate).toLocaleString(undefined,{maximumFractionDigits:2});O.textContent=res+' '+T.value;N.textContent='1 '+F.value+' = '+r.rate.toFixed(4)+' '+T.value+(r.stale?' (saved rate, offline)':'')}
+A.oninput=calc;F.onchange=calc;T.onchange=calc;document.getElementById('s').onclick=()=>{const x=F.value;F.value=T.value;T.value=x;calc()};
+window.cur.onOpen(async()=>{const d=await window.cur.defaults();F.value=d.from;T.value=d.to;A.focus();A.select();calc()});
+addEventListener('keydown',e=>{if(e.key==='Escape')window.cur.close();else if(e.key==='Enter'&&res){window.cur.copy(res.replace(/,/g,''));N.textContent='Copied';setTimeout(()=>window.cur.close(),400)}});
+</script></body></html>

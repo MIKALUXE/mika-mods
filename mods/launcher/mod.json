@@ -1,12 +1,13 @@
 {
   "id": "launcher",
   "name": "Command launcher",
-  "version": "0.0.0",
-  "status": "soon",
+  "version": "1.0.0",
   "tag": "Search",
   "tagline": "One hotkey to open anything or run any command",
   "runs": "On demand",
   "hotkey": "Alt + Space",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
     "Opens apps, folders and files as you type",
     "Turns your other mods on or off from the same box",
@@ -21,5 +22,19 @@
     "Reads file names in folders you choose",
     "Starts programs"
   ],
-  "settings": []
+  "settings": [
+    {
+      "id": "hotkey",
+      "label": "Hotkey",
+      "type": "text",
+      "default": "Alt+Space"
+    },
+    {
+      "id": "folders",
+      "label": "Extra folders to search",
+      "desc": "Separate with semicolons, for example C:\\Work;D:\\Docs",
+      "type": "text",
+      "default": ""
+    }
+  ]
 }

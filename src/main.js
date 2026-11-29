@@ -113,7 +113,8 @@ function backupNow(force) {
 function registerIpc() {
   const { ModManager } = require('./modmanager');
   manager = new ModManager(store);
-  manager.on('changed', () => { refreshTray(); if (win && !win.isDestroyed()) win.webContents.send('changed'); });
+  let bk; const scheduleBackup = () => { clearTimeout(bk); bk = setTimeout(() => { try { backupNow(); } catch (e) { /* offline */ } googleSync(); }, 6000); };
+  manager.on('changed', () => { scheduleBackup(); refreshTray(); if (win && !win.isDestroyed()) win.webContents.send('changed'); });
 
   ipcMain.handle('mods:list', () => ({ mods: manager.list(), paused: manager.paused }));
   ipcMain.handle('mods:install', (_e, id) => manager.install(id));
@@ -127,6 +128,9 @@ function registerIpc() {
   ipcMain.handle('google:signIn', async () => { const r = await guard(() => google.signIn()); if (r.ok && google.acct().sync) guard(() => google.upload()); if (win && !win.isDestroyed()) win.webContents.send('changed'); return r; });
   ipcMain.handle('google:signOut', async () => { const r = await guard(() => google.signOut()); if (win && !win.isDestroyed()) win.webContents.send('changed'); return r; });
   ipcMain.handle('google:setSync', (_e, on) => google.setSync(on));
+  ipcMain.handle('google:folders', (_e, parent) => guard(() => google.folders(parent)));
+  ipcMain.handle('google:mkdir', (_e, name, parent) => guard(() => google.mkdir(name, parent)));
+  ipcMain.handle('google:setFolder', (_e, id, name) => guard(async () => { const p = google.setFolder(id, name); google.upload().catch(() => {}); return p; }));
   ipcMain.handle('google:upload', () => guard(() => google.upload()));
   ipcMain.handle('google:restore', () => guard(async () => {
     const r = await google.download();
@@ -195,6 +199,7 @@ function registerIpc() {
     if (key === 'restartOnCrash' && !value) manager.cancelRestarts();
     if (key === 'startWithWindows') app.setLoginItemSettings({ openAtLogin: !!value, args: ['--hidden'] });
     if (key === 'updateToken' && value) process.env.GH_TOKEN = value;
+    scheduleBackup();
     if (key === 'backupDir' && value) { try { backupNow(); } catch { /* shown on Back up now */ } }
     if (win && !win.isDestroyed()) win.webContents.send('changed');
     return general();

@@ -1,12 +1,14 @@
 // Sign in with Google (loopback + PKCE) and sync mods and settings to a hidden app folder in Google Drive.
-// Only the narrow drive.appdata scope is used: the app can touch its own hidden folder, never your other files.
+// The app only reads and writes inside the one Drive folder you pick for your mods.
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { net, shell } = require('electron');
 
-const SCOPE = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
+// The app's own Google registration. Filled in once by the publisher so users only press "Sign in".
+const BUILTIN = { id: '', secret: '' };
+const SCOPE = 'openid email profile https://www.googleapis.com/auth/drive';
 const FILE_NAME = 'mika-mods-backup.json';
 const b64url = (b) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -20,13 +22,13 @@ function walk(dir, base = '') {
 class Google {
   constructor(store, manager) { this.store = store; this.mgr = manager; this.access = null; this.expires = 0; }
 
-  cfg() { return this.store.get('general', {}); }
+  cfg() { const g = this.store.get('general', {}); return { ...g, googleClientId: g.googleClientId || BUILTIN.id, googleClientSecret: g.googleClientSecret || BUILTIN.secret }; }
   acct() { return this.store.get('google', null); }
   configured() { const g = this.cfg(); return !!(g.googleClientId && g.googleClientSecret); }
 
   profile() {
     const a = this.acct();
-    return a ? { signedIn: true, name: a.name, email: a.email, picture: a.picture || '', sync: !!a.sync, last: a.last || 0 } : { signedIn: false, configured: this.configured() };
+    return a ? { signedIn: true, name: a.name, email: a.email, picture: a.picture || '', sync: !!a.sync, last: a.last || 0, folder: a.folder || null } : { signedIn: false, configured: this.configured(), builtin: !!BUILTIN.id };
   }
 
   async tokenRequest(params) {
@@ -100,10 +102,36 @@ class Google {
     return res;
   }
 
-  async findFile() {
-    const q = encodeURIComponent(`name='${FILE_NAME}'`);
-    const j = await (await this.api(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,modifiedTime)`)).json();
-    return (j.files || [])[0] || null;
+  async folders(parent) {
+    const p = parent || 'root';
+    const q = encodeURIComponent(`'${p}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+    const j = await (await this.api(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=name&pageSize=100&fields=files(id,name)`)).json();
+    return j.files || [];
+  }
+
+  async mkdir(name, parent) {
+    const res = await this.api('https://www.googleapis.com/drive/v3/files?fields=id,name', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: String(name).slice(0, 100), mimeType: 'application/vnd.google-apps.folder', parents: [parent || 'root'] }) });
+    return res.json();
+  }
+
+  setFolder(id, name) { const a = this.acct(); if (!a) throw new Error('Sign in first.'); this.store.set('google', { ...a, folder: { id, name } }); return this.profile(); }
+
+  folderId() { const a = this.acct(); if (!a || !a.folder) throw new Error('Choose a Google Drive folder first.'); return a.folder.id; }
+
+  async listIn(folder) {
+    const q = encodeURIComponent(`'${folder}' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'`);
+    const j = await (await this.api(`https://www.googleapis.com/drive/v3/files?q=${q}&pageSize=1000&fields=files(id,name)`)).json();
+    return j.files || [];
+  }
+
+  async put(folder, existing, name, body) {
+    const hit = existing.find((f) => f.name === name);
+    if (hit) { await this.api(`https://www.googleapis.com/upload/drive/v3/files/${hit.id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body }); return; }
+    const boundary = 'mm' + crypto.randomBytes(8).toString('hex');
+    const meta = JSON.stringify({ name, parents: [folder] });
+    const multi = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
+    await this.api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multi });
   }
 
   bundle() {
@@ -119,34 +147,39 @@ class Google {
       mods[e.name] = {};
       for (const f of walk(dir)) if (f !== '.local') mods[e.name][f] = fs.readFileSync(path.join(dir, f)).toString('base64');
     }
-    return { v: 1, at: new Date().toISOString(), settings: data, mods };
+    return { settings: data, mods };
   }
 
+  // settings.json + one <id>.mod.json per mod you added, inside the Drive folder you chose.
   async upload() {
-    const body = JSON.stringify(this.bundle());
-    const existing = await this.findFile();
-    if (existing) {
-      await this.api(`https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body });
-    } else {
-      const boundary = 'mm' + crypto.randomBytes(8).toString('hex');
-      const meta = JSON.stringify({ name: FILE_NAME, parents: ['appDataFolder'] });
-      const multi = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
-      await this.api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multi });
-    }
-    const a = this.acct(); this.store.set('google', { ...a, last: Date.now() });
-    return { mods: Object.keys(JSON.parse(body).mods).length };
+    const folder = this.folderId();
+    const b = this.bundle();
+    const files = { 'settings.json': JSON.stringify(b.settings, null, 2) };
+    for (const [id, f] of Object.entries(b.mods)) files[`${id}.mod.json`] = JSON.stringify({ id, files: f });
+    const hash = crypto.createHash('sha256').update(JSON.stringify(files)).digest('hex');
+    const a0 = this.acct();
+    if (a0.hash === hash && a0.hashFolder === folder) return { mods: Object.keys(b.mods).length, unchanged: true };
+    const existing = await this.listIn(folder);
+    for (const [name, body] of Object.entries(files)) await this.put(folder, existing, name, body);
+    for (const f of existing) if (/\.mod\.json$/.test(f.name) && !files[f.name]) await this.api(`https://www.googleapis.com/drive/v3/files/${f.id}`, { method: 'DELETE' }).catch(() => {});
+    const a = this.acct(); this.store.set('google', { ...a, last: Date.now(), hash, hashFolder: folder });
+    return { mods: Object.keys(b.mods).length };
   }
 
   async download() {
-    const f = await this.findFile();
-    if (!f) throw new Error('No backup found in your Google Drive yet.');
-    const b = await (await this.api(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).json();
+    const folder = this.folderId();
+    const list = await this.listIn(folder);
+    const read = async (f) => (await this.api(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).json();
+    const sf = list.find((f) => f.name === 'settings.json');
+    const mods = list.filter((f) => /\.mod\.json$/.test(f.name));
+    if (!sf && !mods.length) throw new Error('Nothing saved in that Drive folder yet.');
     let n = 0;
-    for (const [id, files] of Object.entries(b.mods || {})) {
-      if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(id)) continue;
+    for (const f of mods) {
+      const { id, files } = await read(f);
+      if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(String(id))) continue;
       const dir = path.join(this.mgr.userDir, id);
       fs.rmSync(dir, { recursive: true, force: true });
-      for (const [rel, content] of Object.entries(files)) {
+      for (const [rel, content] of Object.entries(files || {})) {
         if (rel.split('/').some((p) => p === '..' || p === '' || p.includes('\\') || p.includes(':'))) continue;
         const dest = path.join(dir, rel);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -154,7 +187,7 @@ class Google {
       }
       fs.writeFileSync(path.join(dir, '.local'), 'restored from Google Drive\n'); n++;
     }
-    return { mods: n, settings: b.settings || null };
+    return { mods: n, settings: sf ? await read(sf) : null };
   }
 }
 

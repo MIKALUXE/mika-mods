@@ -1,24 +1,47 @@
 {
   "id": "downloads",
-  "name": "Downloads organizer",
-  "version": "0.0.0",
-  "status": "soon",
+  "name": "Downloads sorter",
+  "version": "1.0.0",
   "tag": "Files",
-  "tagline": "Keeps your Downloads folder tidy by itself",
-  "runs": "In the background",
-  "hotkey": "None",
+  "tagline": "Sorts new downloads into tidy folders by type",
+  "runs": "Always in background",
+  "hotkey": "Automatic",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
-    "Sorts new files into folders by type: documents, images, installers",
-    "Renames screenshots with the date",
-    "Never deletes anything, it only moves files"
+    "Moves finished downloads into Images, Documents, Videos and more",
+    "Waits until a file is completely downloaded",
+    "Never overwrites: duplicate names get a number"
   ],
   "steps": [
-    "Choose the folders to watch",
-    "Download files as usual",
-    "Find them sorted a few seconds later"
+    "Install and enable the mod",
+    "Download something as usual",
+    "It lands in the right folder a few seconds later"
   ],
   "permissions": [
-    "Reads and moves files in the folders you choose"
+    "Moves files inside the folder you choose"
   ],
-  "settings": []
+  "settings": [
+    {
+      "id": "folder",
+      "label": "Folder to sort",
+      "desc": "Leave empty for your Downloads folder",
+      "type": "folder",
+      "default": ""
+    },
+    {
+      "id": "delaySec",
+      "label": "Wait after download (seconds)",
+      "type": "number",
+      "min": 3,
+      "max": 300,
+      "default": 8
+    },
+    {
+      "id": "other",
+      "label": "Move unknown types to Other",
+      "type": "toggle",
+      "default": false
+    }
+  ]
 }

@@ -1,24 +1,70 @@
 {
   "id": "currency",
   "name": "Currency converter",
-  "version": "0.0.0",
-  "status": "soon",
+  "version": "1.0.0",
   "tag": "Money",
-  "tagline": "Live ILS, USD and CNY conversion in one keystroke",
+  "tagline": "Convert any amount with live rates, from one hotkey",
   "runs": "On demand",
-  "hotkey": "Ctrl + Alt + C",
+  "hotkey": "Alt + C",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
-    "Type an amount and see it in every currency you use",
-    "Rates refresh automatically when you are online",
-    "Copy the converted number with one click"
+    "Live exchange rates, saved for offline use",
+    "Swap currencies in one click",
+    "Copy the result with Enter"
   ],
   "steps": [
-    "Press the hotkey",
-    "Type 250 usd",
-    "Copy the result"
+    "Press Alt + C",
+    "Type an amount",
+    "Pick the currencies and copy the result"
   ],
   "permissions": [
-    "Connects to the internet for exchange rates"
+    "Downloads exchange rates from the internet"
   ],
-  "settings": []
+  "settings": [
+    {
+      "id": "hotkey",
+      "label": "Hotkey",
+      "type": "text",
+      "default": "Alt+C"
+    },
+    {
+      "id": "from",
+      "label": "From",
+      "type": "select",
+      "options": [
+        "USD",
+        "EUR",
+        "ILS",
+        "GBP",
+        "CNY",
+        "JPY",
+        "CAD",
+        "AUD",
+        "CHF",
+        "TRY",
+        "AED"
+      ],
+      "default": "USD"
+    },
+    {
+      "id": "to",
+      "label": "To",
+      "type": "select",
+      "options": [
+        "USD",
+        "EUR",
+        "ILS",
+        "GBP",
+        "CNY",
+        "JPY",
+        "CAD",
+        "AUD",
+        "CHF",
+        "TRY",
+        "AED"
+      ],
+      "default": "ILS"
+    }
+  ]
 }

@@ -1,24 +1,32 @@
 {
   "id": "notes",
   "name": "Quick notes",
-  "version": "0.0.0",
-  "status": "soon",
-  "tag": "Text",
-  "tagline": "A scratchpad that opens over any app with one key",
+  "version": "1.0.0",
+  "tag": "Productivity",
+  "tagline": "A scratchpad one hotkey away, saved as you type",
   "runs": "On demand",
-  "hotkey": "Ctrl + Alt + N",
+  "hotkey": "Alt + N",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
-    "Opens a small note over whatever you are doing",
-    "Saves automatically and keeps your recent notes",
-    "Copy a note or save it as a file"
+    "Opens instantly over whatever you are doing",
+    "Saves automatically, nothing to click",
+    "Keeps a list of your recent notes"
   ],
   "steps": [
-    "Press the hotkey",
-    "Type your thought",
-    "Press Esc and it is saved"
+    "Press Alt + N",
+    "Type your note",
+    "Press Esc to hide it"
   ],
   "permissions": [
-    "Stores notes in your Documents folder"
+    "Saves note text on this PC"
   ],
-  "settings": []
+  "settings": [
+    {
+      "id": "hotkey",
+      "label": "Hotkey",
+      "type": "text",
+      "default": "Alt+N"
+    }
+  ]
 }

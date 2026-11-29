@@ -1,24 +1,39 @@
 {
   "id": "mute",
   "name": "Mic mute",
-  "version": "0.0.0",
-  "status": "soon",
+  "version": "1.0.0",
   "tag": "Audio",
-  "tagline": "One hotkey to mute your microphone in every app",
-  "runs": "In the background",
-  "hotkey": "Ctrl + Alt + M",
+  "tagline": "Mute your microphone from anywhere with one key",
+  "runs": "Always in background",
+  "hotkey": "Alt + M",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
-    "Mutes the microphone in every app at once",
-    "Shows a small icon while you are muted",
-    "Optional beep when you switch"
+    "Toggles the default microphone on every app at once",
+    "Shows a small message so you know the state",
+    "Optional second key mutes the speakers"
   ],
   "steps": [
-    "Join a call as usual",
-    "Press the hotkey to mute",
-    "Press it again to talk"
+    "Press Alt + M to mute",
+    "Press it again to unmute",
+    "A small message confirms it"
   ],
   "permissions": [
-    "Controls the microphone volume"
+    "Changes the microphone and speaker mute"
   ],
-  "settings": []
+  "settings": [
+    {
+      "id": "hotkey",
+      "label": "Hotkey",
+      "type": "text",
+      "default": "Alt+M"
+    },
+    {
+      "id": "speakerKey",
+      "label": "Speaker mute hotkey",
+      "desc": "Leave empty to turn off",
+      "type": "text",
+      "default": "Alt+Shift+M"
+    }
+  ]
 }

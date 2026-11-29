@@ -1,25 +1,54 @@
 {
   "id": "focus",
   "name": "Focus mode",
-  "version": "0.0.0",
-  "status": "soon",
+  "version": "1.0.0",
   "tag": "Focus",
-  "tagline": "A timed session with no taskbar and no interruptions",
-  "runs": "On demand",
-  "hotkey": "Ctrl + Alt + F",
+  "tagline": "Timer sessions that dim your other screens",
+  "runs": "Starts when you press the hotkey",
+  "hotkey": "Alt + F",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
-    "Hides the taskbar and mutes notifications for the session",
-    "Can block distracting websites",
-    "Shows a small countdown and tells you when time is up"
+    "Focus and break timer that stays on top",
+    "Dims your other monitors while you work",
+    "A notification tells you when to rest"
   ],
   "steps": [
-    "Press the hotkey and choose a length",
+    "Press Alt + F to start",
     "Work until the timer ends",
-    "Take a break"
+    "Press Alt + F again to stop"
   ],
   "permissions": [
-    "Controls the taskbar window",
-    "Changes Windows notification settings"
+    "Draws a dark layer over other monitors"
   ],
-  "settings": []
+  "settings": [
+    {
+      "id": "hotkey",
+      "label": "Hotkey",
+      "type": "text",
+      "default": "Alt+F"
+    },
+    {
+      "id": "focusMin",
+      "label": "Focus minutes",
+      "type": "number",
+      "min": 1,
+      "max": 180,
+      "default": 25
+    },
+    {
+      "id": "breakMin",
+      "label": "Break minutes",
+      "type": "number",
+      "min": 1,
+      "max": 60,
+      "default": 5
+    },
+    {
+      "id": "dim",
+      "label": "Dim other monitors",
+      "type": "toggle",
+      "default": true
+    }
+  ]
 }

@@ -1,24 +1,32 @@
 {
   "id": "pin",
-  "name": "Always on top",
-  "version": "0.0.0",
-  "status": "soon",
+  "name": "Pin on top",
+  "version": "1.0.0",
   "tag": "Window",
   "tagline": "Keep any window above everything else",
-  "runs": "On demand",
+  "runs": "Always in background",
   "hotkey": "Ctrl + Alt + T",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
-    "Pins the active window above all others",
-    "Handy for a calculator, notes or chat while you work",
-    "Shows a small pin on pinned windows"
+    "Pins the window you are using above all others",
+    "Press again to release it",
+    "A small message shows the state"
   ],
   "steps": [
-    "Click the window you want to keep",
-    "Press the hotkey",
+    "Click the window you want to keep visible",
+    "Press Ctrl + Alt + T",
     "Press it again to unpin"
   ],
   "permissions": [
-    "Changes the window order"
+    "Changes how the window you are using is stacked"
   ],
-  "settings": []
+  "settings": [
+    {
+      "id": "hotkey",
+      "label": "Hotkey",
+      "type": "text",
+      "default": "Control+Alt+T"
+    }
+  ]
 }
