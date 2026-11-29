@@ -171,6 +171,20 @@
       </div>`;
   }
 
+  function updateState() {
+    const u = S.appUpdate;
+    if (u && u.state === 'downloaded') return { k: 'ready', tip: `Update ${u.version || ''} ready: click to restart and update` };
+    if (S.mods.some((m) => m.update)) return { k: 'mods', tip: 'Mod updates available: click to update' };
+    if (u && u.state === 'available') return { k: 'busy', tip: 'Downloading update…' };
+    if (S.busy.__all || S.busy.__check) return { k: 'busy', tip: 'Working…' };
+    return { k: 'none', tip: 'Up to date. Click to check for updates' };
+  }
+  function updateIcon() {
+    const st = updateState();
+    return `<button class="upd ${st.k}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>${st.k === 'ready' || st.k === 'mods' ? '<i></i>' : ''}</button>`;
+  }
+
   function render() {
     const keepScroll = document.querySelector('.main') ? document.querySelector('.main').scrollTop : 0;
     const focus = document.activeElement && document.activeElement.id === 'q' ? document.activeElement.selectionStart : null;
@@ -178,7 +192,7 @@
     const nav = (id, label) => `<button class="${(S.page === id || (S.page === 'profile' && id === 'library')) ? 'active' : ''}" data-act="nav" data-id="${id}">${label}</button>`;
     const running = installed().filter((m) => m.status === 'running').length;
     $app.innerHTML = `<div class="shell"><aside class="sidebar">
-      <div class="brand"><div class="logo">M</div><div><b>MIKA Mods</b><small>${esc(S.info.version ? 'v' + S.info.version : '')}</small></div></div>
+      <div class="brand"><div class="logo">M</div><div style="flex:1"><b>MIKA Mods</b><small>${esc(S.info.version ? 'v' + S.info.version : '')}</small></div>${updateIcon()}</div>
       <div class="nav">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</div><div class="spacer"></div>
       <div class="status-card"><div class="row" style="border:0;padding:0"><span class="dot ${running && !S.paused ? '' : 'off'}"></span>${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</div>
       <button class="btn small" style="width:100%" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}">${S.paused ? 'Resume all' : 'Pause all'}</button></div>
@@ -243,6 +257,18 @@
       case 'dismissSafe': S.info.safeModeNotice = false; return render();
       case 'clearMsg': S.updMsg = ''; return render();
       case 'installApp': return mm.installAppUpdate();
+      case 'quickUpdate': {
+        const st = updateState();
+        if (st.k === 'ready') return mm.installAppUpdate();
+        if (st.k === 'mods') { S.busy.__all = true; render(); const r = await mm.updateAll(); S.busy.__all = false; await load(); toast(r.ok ? 'Mods updated.' : 'Update failed: ' + r.error); return; }
+        if (st.k === 'busy') return;
+        S.busy.__check = true; render();
+        try { mm.checkAppUpdate(); } catch (err) { /* ignore */ }
+        const r = await mm.checkUpdates(); S.busy.__check = false; await load();
+        const has = r.ok && Object.keys(r.updates || {}).length;
+        toast(!r.ok ? 'Could not check for updates: ' + r.error : has ? 'Mod updates found. Click the icon to install.' : 'Checking the app for updates… the icon lights up if one is found.');
+        return;
+      }
       case 'checkApp': { const r = await mm.checkAppUpdate(); toast(r && r.message ? r.message : 'Checking for app update…'); return; }
       case 'checkMods': { S.busy.__check = true; render(); const r = await mm.checkUpdates(); S.busy.__check = false; await load(); toast(!r.ok ? 'Update check failed: ' + r.error : Object.keys(r.updates || {}).length ? 'Updates available.' : 'Everything is up to date.'); return; }
       case 'updateAll': { S.busy.__all = true; render(); const r = await mm.updateAll(); S.busy.__all = false; await load(); if (!r.ok) toast('Update failed: ' + r.error); return; }
