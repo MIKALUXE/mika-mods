@@ -161,9 +161,11 @@ input.search { width: 320px; height: 44px; padding: 0 16px; border-radius: 10px;
 
 .s.paused { color: var(--warn); }
 
-.topbar { position: fixed; top: 0; left: 0; height: 40px; width: env(titlebar-area-width, calc(100% - 140px)); display: flex; justify-content: flex-end; align-items: center; padding-right: 10px; -webkit-app-region: drag; z-index: 5; }
+.topbar { position: fixed; top: 0; left: 232px; height: 40px; width: calc(env(titlebar-area-width, calc(100% - 140px)) - 232px); display: flex; justify-content: flex-end; align-items: center; padding-right: 10px; -webkit-app-region: drag; z-index: 5; }
 .upd-slot { -webkit-app-region: no-drag; display: flex; align-items: center; }
-.shell { padding-top: 40px; box-sizing: border-box; }
+.shell { box-sizing: border-box; }
+.main { padding-top: 56px; }
+.sidebar .brand { -webkit-app-region: drag; }
 .upd-pill { height: 30px; padding: 0 5px 0 12px; border-radius: 15px; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; color: #04121a; font-size: 13px; font-weight: 700; background: linear-gradient(145deg, #33c1ff, #0077ff); box-shadow: 0 6px 18px rgba(0,119,255,.4); }
 .upd-pill b { font-size: 11px; font-weight: 700; color: #e8f7ff; background: rgba(4,18,26,.35); border-radius: 12px; padding: 4px 8px; }
 .upd-pill:hover { filter: brightness(1.08); }
