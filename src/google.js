@@ -7,7 +7,8 @@ const crypto = require('crypto');
 const { net, shell } = require('electron');
 
 // The app's own Google registration. Filled in once by the publisher so users only press "Sign in".
-const BUILTIN = { id: '', secret: '' };
+let BUILTIN = { id: '', secret: '' };
+try { BUILTIN = { ...BUILTIN, ...require('./google-client.json') }; } catch { /* written at build time from CI secrets */ }
 const SCOPE = 'openid email profile https://www.googleapis.com/auth/drive';
 const FILE_NAME = 'mika-mods-backup.json';
 const b64url = (b) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
