@@ -1,7 +1,7 @@
 {
   "name": "mika-mods",
   "productName": "MIKA Mods",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Manage your own Windows mods from one place",
   "main": "src/main.js",
   "author": "MIKALUXE",
@@ -52,7 +52,8 @@
       {
         "provider": "github",
         "owner": "MIKALUXE",
-        "repo": "mika-mods"
+        "repo": "mika-mods",
+        "private": true
       }
     ]
   }
