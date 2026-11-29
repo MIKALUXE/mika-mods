@@ -22,13 +22,16 @@ class ModManager extends EventEmitter {
     this.status = {};           // id -> running | stopped | failed
     this.logs = {};             // id -> string[]
     this.restarts = {};         // id -> number
+    this.restartTimers = new Map();
     this.updates = {};          // id -> { kind, version }
+    this.inFlightUpdates = new Map();
     this.paused = false;
     this.updater = new ModUpdater(() => ({
       repo: this.store.get('general.updateRepo', 'MIKALUXE/mika-mods'),
       branch: 'main',
       token: this.store.get('general.updateToken', '')
     }), this.userDir);
+    this.updater.recover();
     this.discover();
   }
 
@@ -37,7 +40,7 @@ class ModManager extends EventEmitter {
     const out = {};
     if (!fs.existsSync(dir)) return out;
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (!e.isDirectory()) continue;
+      if (!e.isDirectory() || e.name === '.updates') continue;
       const file = path.join(dir, e.name, 'mod.json');
       try {
         const m = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -96,6 +99,20 @@ class ModManager extends EventEmitter {
   getLog(id) { return (this.logs[id] || []).join('\n') || 'No messages yet.'; }
 
   // ---- lifecycle -------------------------------------------------------
+  cancelRestarts() {
+    for (const id of this.restartTimers.keys()) this.cancelRestart(id);
+  }
+
+  cancelRestart(id) {
+    clearTimeout(this.restartTimers.get(id));
+    this.restartTimers.delete(id);
+  }
+
+  shouldRestart(id) {
+    const state = this.state(id);
+    return !this.paused && state.installed && state.enabled && this.store.get('general.restartOnCrash', true);
+  }
+
   async startEnabled() {
     for (const m of Object.values(this.manifests)) {
       const st = this.state(m.id);
@@ -128,7 +145,8 @@ class ModManager extends EventEmitter {
     const m = this.manifests[id];
     if (!m || m.status === 'soon') return;
     await this.stop(id, true);
-    if (this.paused) return;
+    const state = this.state(id);
+    if (this.paused || !state.installed || !state.enabled) return;
     if (!IS_WIN && m.windowsOnly !== false) { this.log(id, 'This mod only runs on Windows.'); this.status[id] = 'failed'; this.changed(); return; }
     try {
       if (m.type === 'module') {
@@ -144,16 +162,26 @@ class ModManager extends EventEmitter {
           '-File', path.join(m.dir, m.entry), '-Config', cfg], { windowsHide: true });
         child.stdout.on('data', (d) => this.log(id, String(d).trim()));
         child.stderr.on('data', (d) => this.log(id, 'ERROR ' + String(d).trim()));
-        child.on('exit', (code) => {
+        const crashed = (message) => {
           const cur = this.running.get(id);
           if (!cur || cur.child !== child) return;
           this.running.delete(id);
-          this.log(id, `Stopped unexpectedly (exit ${code}).`);
-          const wanted = this.state(id).enabled && !this.paused;
-          this.restarts[id] = (this.restarts[id] || 0) + 1;
-          if (wanted && this.restarts[id] <= 3) setTimeout(() => this.start(id), 1500);
-          else { this.status[id] = 'failed'; this.changed(); }
-        });
+          this.log(id, message);
+          this.cleanupScript(m);
+          this.status[id] = 'failed';
+          if (this.shouldRestart(id) && (this.restarts[id] || 0) < 3) {
+            const timer = setTimeout(() => {
+              this.restartTimers.delete(id);
+              if (!this.shouldRestart(id)) return;
+              this.restarts[id] = (this.restarts[id] || 0) + 1;
+              void this.start(id);
+            }, 1500);
+            this.restartTimers.set(id, timer);
+          }
+          this.changed();
+        };
+        child.once('exit', (code) => crashed(`Stopped unexpectedly (exit ${code}).`));
+        child.once('error', (error) => crashed(`Script process error: ${error.message}`));
         this.running.set(id, { type: 'script', child });
       }
       this.status[id] = 'running';
@@ -166,6 +194,7 @@ class ModManager extends EventEmitter {
   }
 
   async stop(id, quiet) {
+    this.cancelRestart(id);
     const r = this.running.get(id);
     const m = this.manifests[id];
     if (r) {
@@ -179,15 +208,23 @@ class ModManager extends EventEmitter {
       } catch (e) { this.log(id, 'Error while stopping: ' + e.message); }
     }
     // Some script mods need a cleanup run (e.g. show the taskbar again)
-    if (m && m.type === 'script' && m.stopArgs && IS_WIN && (r || !quiet)) {
-      spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
-        '-File', path.join(m.dir, m.entry), ...m.stopArgs], { windowsHide: true, timeout: 8000 });
-    }
+    if (r || !quiet) this.cleanupScript(m);
     this.status[id] = 'stopped';
     if (!quiet) { this.log(id, 'Stopped.'); this.changed(); }
   }
 
-  async stopAll() { for (const id of [...this.running.keys()]) await this.stop(id, true); this.changed(); }
+  cleanupScript(m) {
+    if (m?.type === 'script' && m.stopArgs && IS_WIN) {
+      spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden',
+        '-File', path.join(m.dir, m.entry), ...m.stopArgs], { windowsHide: true, timeout: 8000 });
+    }
+  }
+
+  async stopAll() {
+    this.cancelRestarts();
+    for (const id of [...this.running.keys()]) await this.stop(id, true);
+    this.changed();
+  }
 
   async pauseAll() { this.paused = true; await this.stopAll(); }
   async resumeAll() { this.paused = false; this.restarts = {}; await this.startEnabled(); }
@@ -202,8 +239,8 @@ class ModManager extends EventEmitter {
     this.changed();
   }
   async remove(id) {
-    await this.stop(id, true);
     this.saveState(id, { installed: false, enabled: false });
+    await this.stop(id, true);
     this.changed();
   }
   async enable(id) { this.saveState(id, { enabled: true }); this.restarts[id] = 0; await this.start(id); this.changed(); }
@@ -230,7 +267,15 @@ class ModManager extends EventEmitter {
     return this.updates;
   }
 
-  async updateMod(id) {
+  updateMod(id) {
+    if (!this.inFlightUpdates.has(id)) {
+      const update = this.applyUpdate(id).finally(() => this.inFlightUpdates.delete(id));
+      this.inFlightUpdates.set(id, update);
+    }
+    return this.inFlightUpdates.get(id);
+  }
+
+  async applyUpdate(id) {
     const res = await this.updater.apply(id, this.manifests[id]);
     this.discover();
     delete this.updates[id];

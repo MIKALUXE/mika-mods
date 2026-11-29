@@ -1,21 +1,32 @@
 <!doctype html><html><head><meta charset="utf-8"><style>
 html,body{margin:0;background:transparent;overflow:hidden;font-family:'Segoe UI',sans-serif;-webkit-user-select:none}
-#bar{display:flex;gap:6px;align-items:center;height:44px;padding:0 4px;background:rgba(21,24,29,.92);border:1px solid #2f343d;border-radius:22px;box-sizing:border-box;width:fit-content}
-button{height:34px;min-width:34px;border:0;border-radius:17px;background:transparent;color:#e8eaee;font-size:12px;cursor:pointer;padding:0 10px;font-family:inherit}
-button:hover{background:rgba(0,170,255,.2);box-shadow:0 0 12px rgba(0,170,255,.5)}
-#main{width:34px;padding:0;font-size:16px;color:#00aaff}
-.opt{display:none}.open .opt{display:block}
+body{display:flex;justify-content:flex-end}
+body.left{justify-content:flex-start}
+#bar{display:flex;align-items:center;height:44px;padding:0 4px;background:rgba(21,24,29,.92);border:1px solid #2f343d;border-radius:22px;box-sizing:border-box}
+#main{width:34px;height:34px;padding:0;border:0;border-radius:17px;background:transparent;font:16px 'Segoe UI',sans-serif;color:#00aaff;cursor:pointer}
+#main:hover,#main[aria-expanded="true"]{background:rgba(0,170,255,.2);box-shadow:0 0 12px rgba(0,170,255,.5)}
+#main:focus-visible{outline:2px solid #00aaff;outline-offset:1px}
 #toast{position:fixed;left:8px;top:48px;font-size:12px;color:#fff;background:rgba(21,24,29,.95);border:1px solid #2f343d;border-radius:8px;padding:6px 10px;display:none;white-space:nowrap}
 </style></head><body>
-<div id="bar"><button id="main" title="Capture">&#9635;</button>
-<button class="opt" data-a="region">Region</button><button class="opt" data-a="window">Window</button><button class="opt" data-a="full">Full screen</button></div>
+<div id="bar"><button id="main" type="button" title="Capture" aria-label="Capture" aria-haspopup="menu" aria-expanded="false">&#9635;</button></div>
 <div id="toast"></div>
 <script>
-const bar=document.getElementById('bar');let open=false,align='Right';
-function size(){const w=Math.ceil(bar.getBoundingClientRect().width)+2;window.cap.resize(Math.max(w,160),open?44:44);}
-document.getElementById('main').onclick=()=>{open=!open;bar.classList.toggle('open',open);requestAnimationFrame(size)};
-document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{open=false;bar.classList.remove('open');window.cap.action(b.dataset.a);requestAnimationFrame(size)});
-window.cap.onInit(d=>{align=d.corner;document.body.style.display='flex';document.body.style.justifyContent=align==='Right'?'flex-end':'flex-start';size()});
-window.cap.onToast(t=>{const e=document.getElementById('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2200)});
-size();
+const bar = document.getElementById('bar');
+const trigger = document.getElementById('main');
+trigger.addEventListener('click', () => {
+  const { left, bottom } = bar.getBoundingClientRect();
+  trigger.setAttribute('aria-expanded', 'true');
+  window.cap.openMenu({ left, bottom });
+});
+window.cap.onMenuClosed(() => {
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.focus();
+});
+window.cap.onInit(({ left }) => document.body.classList.toggle('left', left));
+window.cap.onToast((message) => {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; }, 2200);
+});
 </script></body></html>

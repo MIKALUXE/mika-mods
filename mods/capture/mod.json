@@ -1,5 +1,5 @@
 {
-  "id": "capture", "name": "Capture button", "version": "1.0.0", "tag": "Screenshots",
+  "id": "capture", "name": "Capture button", "version": "1.0.1", "tag": "Screenshots",
   "tagline": "A small floating button for screenshots: drag a region, grab a window, or the full screen.",
   "runs": "Always on top", "hotkey": "Ctrl+Shift+S",
   "type": "module", "entry": "index.js",

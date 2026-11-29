@@ -22,6 +22,23 @@ class ModUpdater {
     this.cfg = cfg;
     this.userDir = userDir;
     this.registry = null;
+    this.stagingDir = path.join(userDir, '.updates', 'staging');
+    this.backupDir = path.join(userDir, '.updates', 'backup');
+  }
+
+  recover() {
+    if (fs.existsSync(this.backupDir)) {
+      for (const id of fs.readdirSync(this.backupDir)) this.recoverMod(id);
+    }
+    fs.rmSync(this.stagingDir, { recursive: true, force: true });
+  }
+
+  recoverMod(id) {
+    const backup = path.join(this.backupDir, id);
+    if (!fs.existsSync(backup)) return;
+    const target = path.join(this.userDir, id);
+    if (fs.existsSync(target)) fs.rmSync(backup, { recursive: true });
+    else fs.renameSync(backup, target);
   }
 
   base() {
@@ -67,40 +84,63 @@ class ModUpdater {
     return out;
   }
 
-  // Download only the changed files of one mod into the user mods folder.
+  // Keep the active files intact until the entire replacement is ready.
   async apply(id, localMod) {
     const reg = this.registry || (await this.fetchRegistry());
     const remote = reg.mods && reg.mods[id];
     if (!remote) throw new Error(`Mod ${id} is not in the registry`);
+    const validSegment = (part) => part && !/[<>:"\\|?*]/.test(part) &&
+      !/[. ]$/.test(part) && !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part);
+    const files = Object.entries(remote.files || {});
+    if (id.includes('/') || !validSegment(id) || id.toLowerCase() === '.updates' ||
+        !Object.hasOwn(remote.files || {}, 'mod.json') ||
+        files.some(([file]) => !file.split('/').every(validSegment))) {
+      throw new Error(`Invalid registry paths for ${id}`);
+    }
+    this.recoverMod(id);
     const target = path.join(this.userDir, id);
-    fs.mkdirSync(target, { recursive: true });
-    // Start from the version we already have, so unchanged files are not downloaded again.
-    if (localMod && localMod.dir && path.resolve(localMod.dir) !== path.resolve(target)) {
-      for (const f of Object.keys(remote.files)) {
-        const src = path.join(localMod.dir, f);
-        if (fs.existsSync(src)) { fs.mkdirSync(path.dirname(path.join(target, f)), { recursive: true }); fs.copyFileSync(src, path.join(target, f)); }
+    const backup = path.join(this.backupDir, id);
+    fs.mkdirSync(this.stagingDir, { recursive: true });
+    const staged = fs.mkdtempSync(path.join(this.stagingDir, 'mod-'));
+    const base = this.base();
+    const downloaded = [];
+    try {
+      for (const [file, hash] of files) {
+        const source = localMod?.dir && path.join(localMod.dir, file);
+        let data;
+        if (source) {
+          try { data = fs.readFileSync(source); } catch { /* fetch missing or unreadable files */ }
+        }
+        if (!data || sha256(data) !== hash) {
+          const url = [id, ...file.split('/')].map(encodeURIComponent).join('/');
+          data = await this.get(`${base}/mods/${url}`);
+          if (sha256(data) !== hash) throw new Error(`Hash mismatch for ${id}/${file}`);
+          downloaded.push(file);
+        }
+        const dest = path.join(staged, file);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, data);
       }
-    }
-    const changed = this.changedFiles(remote, target);
-    for (const f of changed) {
-      const buf = await this.get(`${this.base()}/mods/${id}/${f}`);
-      if (sha256(buf) !== remote.files[f]) throw new Error(`Hash mismatch for ${id}/${f}`);
-      const dest = path.join(target, f);
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest + '.tmp', buf);
-      fs.renameSync(dest + '.tmp', dest);
-    }
-    // Remove files that no longer exist in the new version
-    const keep = new Set(Object.keys(remote.files).map((f) => path.normalize(f)));
-    const walk = (d, rel = '') => {
-      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
-        const r = path.join(rel, e.name);
-        if (e.isDirectory()) walk(path.join(d, e.name), r);
-        else if (!keep.has(path.normalize(r))) fs.unlinkSync(path.join(d, e.name));
+      const manifest = JSON.parse(fs.readFileSync(path.join(staged, 'mod.json'), 'utf8'));
+      if (manifest.id !== id || manifest.version !== remote.version) throw new Error(`Manifest mismatch for ${id}`);
+
+      if (fs.existsSync(target)) {
+        fs.mkdirSync(this.backupDir, { recursive: true });
+        fs.renameSync(target, backup);
       }
-    };
-    walk(target);
-    return { id, version: remote.version, downloaded: changed };
+      try {
+        fs.renameSync(staged, target);
+      } catch (err) {
+        try { this.recoverMod(id); } catch (restoreError) {
+          throw new AggregateError([err, restoreError], `Could not activate or restore ${id}. The previous version is in ${backup}.`);
+        }
+        throw err;
+      }
+      try { this.recoverMod(id); } catch { /* retry backup cleanup on startup */ }
+      return { id, version: remote.version, downloaded };
+    } finally {
+      try { fs.rmSync(staged, { recursive: true, force: true }); } catch { /* retry staging cleanup on startup */ }
+    }
   }
 }
 

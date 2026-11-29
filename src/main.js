@@ -116,6 +116,7 @@ function registerIpc() {
   ipcMain.handle('app:getGeneral', () => general());
   ipcMain.handle('app:setGeneral', (_e, key, value) => {
     store.set(`general.${key}`, value);
+    if (key === 'restartOnCrash' && !value) manager.cancelRestarts();
     if (key === 'startWithWindows') app.setLoginItemSettings({ openAtLogin: !!value, args: ['--hidden'] });
     if (key === 'updateToken' && value) process.env.GH_TOKEN = value;
     if (win && !win.isDestroyed()) win.webContents.send('changed');
@@ -197,6 +198,7 @@ app.on('before-quit', async (e) => {
     e.preventDefault();
     quitting = true;
     manager._quitDone = true;
+    manager.paused = true;
     try { await manager.stopAll(); } catch {}
     store.set('runtime.running', false);
     app.quit();

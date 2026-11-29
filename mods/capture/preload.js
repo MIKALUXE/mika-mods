@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('cap', {
-  action: (name) => ipcRenderer.send('cap:action', name),
-  resize: (w, h) => ipcRenderer.send('cap:resize', w, h),
+  openMenu: (anchor) => ipcRenderer.send('cap:openMenu', anchor),
+  onMenuClosed: (cb) => ipcRenderer.on('cap:menuClosed', () => cb()),
   region: (rect) => ipcRenderer.send('cap:region', rect),
   pickWindow: (id) => ipcRenderer.send('cap:pickWindow', id),
   cancel: () => ipcRenderer.send('cap:cancel'),

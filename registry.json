@@ -1,17 +1,17 @@
 {
-  "generated": "2026-11-29T17:35:28.215Z",
+  "generated": "2026-11-29T18:48:18.747Z",
   "mods": {
     "capture": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Capture button",
       "status": "ready",
       "files": {
-        "button.html": "489d0c8351ea1baff7a3ff34f13995d4d113d96d408d00d2339a4f3416e28214",
-        "index.js": "a8ab9edb75051a8884036e1b82e98b9e7f79e011de26e3747b7e5ee8961b2739",
-        "mod.json": "6b17280687ccf4c6c921bfbc6975afcd65f0f7383b0803ad0ff92d63607b3811",
+        "button.html": "e5b730d663c8f6a020098c8b5a1acbb755785dd7075ae3e47ac6aa1a5694d7e1",
+        "index.js": "ad9774428925ee981fe6f91ebd2e457afe5d0f4eead0235db7ff4855df77e5e6",
+        "mod.json": "b7c483d2f7676b98c026ed91a63893165035d2f4e06ded2282660c27b051f1ef",
         "overlay.html": "d705b9e2320ebf1576976af0f46a36e984387db8a5a4f7a0eeb9d3ceb03aad7a",
         "picker.html": "21de0f562dad01d1cf52122c5e936fa6954ce8387b59cf964e403f6d4451646b",
-        "preload.js": "765ff5ff5e4b1baa321f95b6d33e28944d9a88617abc8c2cf5e9972ef4d1f550"
+        "preload.js": "e7fd12c7efc4c07d396b1d9a89bccb8f42a5e52a20b9c8adc3ee6d5486d8f7ce"
       }
     },
     "clipboard": {

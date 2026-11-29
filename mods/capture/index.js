@@ -5,7 +5,7 @@ const fs = require('fs');
 let S = null; // state
 
 exports.start = async (api, settings) => {
-  const { BrowserWindow, ipcMain, screen, desktopCapturer, clipboard, globalShortcut, app, Notification, nativeImage } = api.electron;
+  const { BrowserWindow, Menu, ipcMain, screen, desktopCapturer, clipboard, globalShortcut, app } = api.electron;
   const st = { api, settings, wins: {}, handlers: [] };
   S = st;
   const pre = path.join(__dirname, 'preload.js');
@@ -44,9 +44,13 @@ exports.start = async (api, settings) => {
     api.log('Capture: ' + (msg || 'done'));
   }
   const closeTemp = () => { for (const k of ['overlay', 'picker']) { const w = st.wins[k]; if (w && !w.isDestroyed()) w.close(); st.wins[k] = null; } };
+  const closeMenu = () => {
+    if (st.menuOpen) st.menu.closePopup(st.wins.button);
+  };
 
-  async function full() { closeTemp(); await new Promise((r) => setTimeout(r, 150)); output(await grabScreen()); }
+  async function full() { closeMenu(); closeTemp(); await new Promise((r) => setTimeout(r, 150)); output(await grabScreen()); }
   async function region() {
+    closeMenu();
     closeTemp();
     if (st.wins.button) st.wins.button.hide();
     await new Promise((r) => setTimeout(r, 150));
@@ -59,6 +63,7 @@ exports.start = async (api, settings) => {
     w.webContents.once('did-finish-load', () => { w.webContents.send('cap:init', { image: img.toDataURL() }); w.show(); w.focus(); });
   }
   async function windowPick() {
+    closeMenu();
     closeTemp();
     const src = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 420, height: 270 } });
     const items = src.filter((s) => s.name && !s.thumbnail.isEmpty() && s.name !== 'MIKA Mods')
@@ -68,7 +73,6 @@ exports.start = async (api, settings) => {
     w.webContents.once('did-finish-load', () => { w.webContents.send('cap:init', { items }); w.show(); w.focus(); });
   }
 
-  on('cap:action', (_e, name) => { if (name === 'region') region(); else if (name === 'window') windowPick(); else if (name === 'full') full(); });
   on('cap:cancel', () => closeTemp());
   on('cap:region', (_e, r) => {
     const { img, d } = st.shot || {};
@@ -84,18 +88,34 @@ exports.start = async (api, settings) => {
     const s = src.find((x) => x.id === id);
     if (s && !s.thumbnail.isEmpty()) output(s.thumbnail); else toast('Could not capture that window');
   });
-  on('cap:resize', (e, w, h) => {
-    const bw = st.wins.button; if (!bw || bw.isDestroyed()) return;
-    const wa = screen.getPrimaryDisplay().workArea;
-    const x = st.settings.corner === 'Left' ? wa.x + 12 : wa.x + wa.width - w - 12;
-    bw.setBounds({ x, y: wa.y + wa.height - h - 80, width: w, height: h + 40 });
-  });
-
   if (st.settings.showButton !== false) {
     const wa = screen.getPrimaryDisplay().workArea;
-    const bw = mk('button.html', { width: 200, height: 84, x: wa.x + wa.width - 212, y: wa.y + wa.height - 164, focusable: false });
+    const width = 160, height = 84;
+    const left = st.settings.corner === 'Left';
+    const x = left ? wa.x + 12 : wa.x + wa.width - width - 12;
+    const bw = mk('button.html', { width, height, x, y: wa.y + wa.height - height - 40 });
     st.wins.button = bw;
-    bw.webContents.once('did-finish-load', () => { bw.webContents.send('cap:init', { corner: st.settings.corner }); bw.showInactive(); });
+    st.menu = Menu.buildFromTemplate([
+      { label: 'Region', click: region },
+      { label: 'Window', click: windowPick },
+      { label: 'Full screen', click: full }
+    ]);
+    on('cap:openMenu', (event, anchor) => {
+      if (bw.isDestroyed() || event.sender !== bw.webContents || st.menuOpen) return;
+      if (!Number.isFinite(anchor?.left) || !Number.isFinite(anchor?.bottom)) return;
+      st.menuOpen = true;
+      st.menu.popup({
+        window: bw,
+        x: Math.round(anchor.left),
+        y: Math.round(anchor.bottom),
+        callback: () => {
+          st.menuOpen = false;
+          if (!bw.isDestroyed()) bw.webContents.send('cap:menuClosed');
+        }
+      });
+    });
+    st.closeMenu = closeMenu;
+    bw.webContents.once('did-finish-load', () => { bw.webContents.send('cap:init', { left }); bw.showInactive(); });
   }
   if (st.settings.hotkey) {
     try { if (!globalShortcut.register(st.settings.hotkey, region)) api.log('Hotkey is taken by another app: ' + st.settings.hotkey); st.hotkey = st.settings.hotkey; }
@@ -106,6 +126,7 @@ exports.start = async (api, settings) => {
 
 exports.stop = async () => {
   if (!S) return;
+  S.closeMenu?.();
   const { ipcMain, globalShortcut } = S.api.electron;
   for (const [ch, fn] of S.handlers) ipcMain.removeListener(ch, fn);
   if (S.hotkey) try { globalShortcut.unregister(S.hotkey); } catch (e) { /* ignore */ }
