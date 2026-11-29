@@ -75,7 +75,7 @@ class ModManager extends EventEmitter {
       const st = this.state(m.id);
       let status = 'not-installed';
       if (m.status === 'soon') status = 'soon';
-      else if (st.installed) status = !st.enabled ? 'disabled' : (this.status[m.id] || 'stopped');
+      else if (st.installed) status = !st.enabled ? 'disabled' : (this.paused ? 'paused' : (this.status[m.id] || 'stopped'));
       return {
         id: m.id, name: m.name, version: m.version, tag: m.tag, tagline: m.tagline, runs: m.runs, hotkey: m.hotkey,
         bullets: m.bullets || [], steps: m.steps || [], permissions: m.permissions || [], schema: m.settings || [],

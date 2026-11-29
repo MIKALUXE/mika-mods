@@ -23,9 +23,21 @@
   "build": {
     "appId": "com.mikaluxe.mikamods",
     "productName": "MIKA Mods",
-    "directories": { "output": "dist" },
-    "files": ["src/**/*", "renderer/**/*", "assets/**/*", "package.json"],
-    "extraResources": [{ "from": "mods", "to": "mods" }],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "mods",
+        "to": "mods"
+      }
+    ],
     "win": {
       "target": "nsis",
       "icon": "assets/icon.ico"
@@ -33,8 +45,15 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "include": "build/installer.nsh"
     },
-    "publish": [{ "provider": "github", "owner": "MIKALUXE", "repo": "mika-mods" }]
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "MIKALUXE",
+        "repo": "mika-mods"
+      }
+    ]
   }
 }

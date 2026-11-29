@@ -9,7 +9,7 @@
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const thumb = (id) => `<div class="thumb">${(window.THUMBS && window.THUMBS[id]) || ''}</div>`;
-  const STATUS = { running: 'Running', stopped: 'Stopped', failed: 'Crashed — see log', disabled: 'Disabled', 'not-installed': 'Not installed', soon: 'Coming soon' };
+  const STATUS = { running: 'Running', stopped: 'Stopped', failed: 'Crashed — see log', disabled: 'Disabled', paused: 'Paused', 'not-installed': 'Not installed', soon: 'Coming soon' };
 
   function applyTheme() {
     const t = S.general.theme || 'Dark';
@@ -72,8 +72,8 @@
   // ---------- pages ----------
   function banners() {
     let h = '';
-    if (S.info.safeModeNotice) h += `<div class="banner warn"><span>MIKA Mods did not close cleanly last time, so mods were not auto-started. Enable them again when ready.</span><button class="btn small" data-act="dismissSafe">Dismiss</button></div>`;
-    if (S.paused) h += `<div class="banner warn"><span>All mods are paused (Ctrl+Alt+Shift+P).</span><button class="btn small" data-act="resumeAll">Resume</button></div>`;
+    if (S.info.safeModeNotice) h += `<div class="banner warn"><span>MIKA Mods stopped unexpectedly right after starting, so your mods were paused for safety.</span><button class="btn small primary" data-act="resumeAll">Start mods</button></div>`;
+    if (S.paused && !S.info.safeModeNotice) h += `<div class="banner warn"><span>All mods are paused (Ctrl+Alt+Shift+P).</span><button class="btn small" data-act="resumeAll">Resume</button></div>`;
     const u = S.appUpdate;
     if (u && (u.state === 'downloaded' || u.state === 'ready')) h += `<div class="banner accent"><span>MIKA Mods ${esc(u.version || '')} is ready to install.</span><button class="btn small primary" data-act="installApp">Restart &amp; update</button></div>`;
     else if (u && (u.state === 'available' || u.state === 'downloading')) h += `<div class="banner accent"><span>Downloading MIKA Mods ${esc(u.version || '')}…</span></div>`;
@@ -102,7 +102,7 @@
         ${sel.schema.length ? `<div class="card-body" style="padding:0">${sel.schema.map((s) => settingRow(sel, s)).join('')}</div>` : '<div class="hint" style="padding:8px 0 16px">This mod has no settings.</div>'}
         <div class="actions">${actionButtons(sel)}<button class="btn" data-act="profile" data-id="${sel.id}">About</button></div>
       </div>` : '';
-    return `<h1>My mods</h1><div class="sub">${list.length ? `${list.filter((m) => m.enabled).length} of ${list.length} running` : 'Nothing installed yet'}</div>${banners()}
+    return `<h1>My mods</h1><div class="sub">${list.length ? `${list.filter((m) => m.status === 'running').length} of ${list.length} running` : 'Nothing installed yet'}</div>${banners()}
       <div class="split"><div class="mod-list">${rows}<button class="browse" data-act="nav" data-id="library">+ Browse library</button></div>${detail || '<div class="detail empty" style="flex:1">Install a mod from the library to get started.</div>'}</div>`;
   }
 
@@ -254,7 +254,7 @@
       case 'log': return showLog(id);
       case 'closeModal': if (e.target === el || el.classList.contains('btn')) $modal.innerHTML = ''; return;
       case 'pauseAll': await mm.pauseAll(); return load();
-      case 'resumeAll': await mm.resumeAll(); return load();
+      case 'resumeAll': S.info.safeModeNotice = false; await mm.resumeAll(); return load();
       case 'dismissSafe': S.info.safeModeNotice = false; return render();
       case 'clearMsg': S.updMsg = ''; return render();
       case 'installApp': return mm.installAppUpdate();

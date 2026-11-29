@@ -158,3 +158,5 @@ input.search { width: 320px; height: 44px; padding: 0 16px; border-radius: 10px;
 *::-webkit-scrollbar-thumb { background-color: transparent; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; transition: background-color .25s; }
 .scrolling::-webkit-scrollbar-thumb { background-color: rgba(139,145,156,.5); }
 .scrolling::-webkit-scrollbar-thumb:hover { background-color: var(--accent); }
+
+.s.paused { color: var(--warn); }

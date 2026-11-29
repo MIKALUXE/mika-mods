@@ -122,7 +122,7 @@ function registerIpc() {
     return general();
   });
   ipcMain.handle('app:pauseAll', () => manager.pauseAll().then(refreshTray));
-  ipcMain.handle('app:resumeAll', () => manager.resumeAll().then(refreshTray));
+  ipcMain.handle('app:resumeAll', () => { store.set('runtime.safeModeNotice', false); return manager.resumeAll().then(refreshTray); });
   ipcMain.handle('app:info', () => ({
     version: app.getVersion(), packaged: app.isPackaged, modsDir: manager.userDir,
     safeModeNotice: store.get('runtime.safeModeNotice', false), appUpdate
@@ -167,9 +167,16 @@ app.whenReady().then(async () => {
   app.setLoginItemSettings({ openAtLogin: !!g.startWithWindows, args: ['--hidden'] });
 
   // Safe start: if the app did not close cleanly last time, start with every mod off.
-  const crashed = store.get('runtime.running', false);
+  // Only treat it as a crash loop if the last run died within 90 seconds of starting
+  // (an installer or Windows shutdown killing a healthy app must not pause your mods).
+  const wasRunning = store.get('runtime.running', false);
+  const lastBeat = store.get('runtime.beat', 0), lastStart = store.get('runtime.startTs', 0);
+  const crashLoop = wasRunning && lastBeat && lastStart && (lastBeat - lastStart) < 90000;
   store.set('runtime.running', true);
-  if (crashed && g.safeStart) {
+  store.set('runtime.startTs', Date.now());
+  store.set('runtime.beat', Date.now());
+  setInterval(() => store.set('runtime.beat', Date.now()), 15000);
+  if (crashLoop && g.safeStart) {
     store.set('runtime.safeModeNotice', true);
     manager.paused = true;
     refreshTray();
