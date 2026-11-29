@@ -215,8 +215,8 @@
       return `<button class="upd-pill ${st.k}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">${arrow}<span>Update</span><b>${tag}</b></button>`;
     }
     if (st.k === 'busy') return `<button class="upd-pill busy" disabled title="${esc(st.tip)}">${arrow}<span>${S.busy.__all ? 'Updating…' : 'Downloading…'}</span></button>`;
-    const refresh = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>';
-    return `<button class="upd-ghost ${st.k === 'spin' ? 'spin' : ''}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">${refresh}</button>`;
+    const refresh = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
+    return `<button class="upd-ghost ${st.k === 'spin' ? 'spin' : ''}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}"><i class="ring"></i><span class="ic">${refresh}</span></button>`;
   }
 
   const CLAUDE_PROMPT = `Make me a MIKA Mods mod for Windows. A mod is a folder with a mod.json and an entry file.
@@ -271,8 +271,8 @@ The mod should: `;
     $app.innerHTML = `<div class="shell"><aside class="sidebar">
       <div class="brand"><span class="wm">MIKA <i>MODS</i></span>${S.info.version ? `<b class="vbadge">${esc(S.info.version)}</b>` : ''}</div>
       <div class="nav">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</div><div class="spacer"></div>
-      <div class="status-card"><div class="row" style="border:0;padding:0"><span class="dot ${running && !S.paused ? '' : 'off'}"></span>${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</div>
-      <button class="btn small" style="width:100%" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}">${S.paused ? 'Resume all' : 'Pause all'}</button></div>
+      <div class="status-card ${S.paused ? 'paused' : ''}"><span class="dot ${running && !S.paused ? 'live' : 'off'}"></span><span class="stxt">${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</span>
+      <button class="pbtn" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}" title="${S.paused ? 'Resume all mods' : 'Pause all mods'}" aria-label="${S.paused ? 'Resume all mods' : 'Pause all mods'}">${S.paused ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>'}</button></div>
     </aside><main class="main">${page}</main><div class="topbar"><div class="upd-slot">${updateIcon()}${avatar()}</div></div></div>`;
     const main = document.querySelector('.main'); if (main) main.scrollTop = keepScroll;
     document.querySelectorAll('.thumb-wrap, .mini-thumb').forEach((w) => {
