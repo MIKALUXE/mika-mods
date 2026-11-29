@@ -23,7 +23,8 @@ jobs:
         env:
           GID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GSECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
-        run: node -e "require('fs').writeFileSync('src/google-client.json', JSON.stringify({id: process.env.GID||'', secret: process.env.GSECRET||''}))"
+        run: |
+          node -e "require('fs').writeFileSync('src/google-client.json', JSON.stringify({id: process.env.GID || '', secret: process.env.GSECRET || ''}))"
       - run: npx electron-builder --win --publish never
       - name: Attach installer to the release
         shell: bash
