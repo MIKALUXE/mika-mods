@@ -75,8 +75,8 @@
     if (S.info.safeModeNotice) h += `<div class="banner warn"><span>MIKA Mods did not close cleanly last time, so mods were not auto-started. Enable them again when ready.</span><button class="btn small" data-act="dismissSafe">Dismiss</button></div>`;
     if (S.paused) h += `<div class="banner warn"><span>All mods are paused (Ctrl+Alt+Shift+P).</span><button class="btn small" data-act="resumeAll">Resume</button></div>`;
     const u = S.appUpdate;
-    if (u && u.state === 'downloaded') h += `<div class="banner accent"><span>MIKA Mods ${esc(u.version || '')} is ready to install.</span><button class="btn small primary" data-act="installApp">Restart &amp; update</button></div>`;
-    else if (u && u.state === 'available') h += `<div class="banner accent"><span>Downloading MIKA Mods ${esc(u.version || '')}…</span></div>`;
+    if (u && (u.state === 'downloaded' || u.state === 'ready')) h += `<div class="banner accent"><span>MIKA Mods ${esc(u.version || '')} is ready to install.</span><button class="btn small primary" data-act="installApp">Restart &amp; update</button></div>`;
+    else if (u && (u.state === 'available' || u.state === 'downloading')) h += `<div class="banner accent"><span>Downloading MIKA Mods ${esc(u.version || '')}…</span></div>`;
     const ups = S.mods.filter((m) => m.update);
     if (ups.length) h += `<div class="banner accent"><span>${ups.length} mod update${ups.length > 1 ? 's' : ''} available: ${ups.map((m) => esc(m.name)).join(', ')}</span><button class="btn small primary" data-act="updateAll" ${S.busy.__all ? 'disabled' : ''}>${S.busy.__all ? 'Updating…' : 'Update all'}</button></div>`;
     if (S.updMsg) h += `<div class="banner"><span>${esc(S.updMsg)}</span><button class="btn small" data-act="clearMsg">OK</button></div>`;
@@ -173,10 +173,11 @@
 
   function updateState() {
     const u = S.appUpdate;
-    if (u && u.state === 'downloaded') return { k: 'ready', tip: `Update ${u.version || ''} ready: click to restart and update` };
+    if (u && (u.state === 'downloaded' || u.state === 'ready')) return { k: 'ready', tip: `Update ${u.version || ''} ready: click to restart and update` };
     if (S.mods.some((m) => m.update)) return { k: 'mods', tip: 'Mod updates available: click to update' };
-    if (u && u.state === 'available') return { k: 'busy', tip: 'Downloading update…' };
-    if (S.busy.__all || S.busy.__check) return { k: 'busy', tip: 'Working…' };
+    if (u && (u.state === 'available' || u.state === 'downloading')) return { k: 'busy', tip: 'Downloading update…' };
+    if (S.busy.__all || S.busy.__check || (u && u.state === 'checking')) return { k: 'busy', tip: 'Checking…' };
+    if (u && u.state === 'error') return { k: 'none', tip: 'Update check failed: ' + (u.message || 'unknown error') };
     return { k: 'none', tip: 'Up to date. Click to check for updates' };
   }
   function updateIcon() {
