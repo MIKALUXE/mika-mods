@@ -335,3 +335,10 @@ input.search { width: 320px; height: 44px; padding: 0 16px; border-radius: 10px;
 .newtag { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; letter-spacing: .02em; }
 .nothumb { width: 240px; height: 150px; display: grid; place-items: center; font-size: 54px; font-weight: 700; color: #3a4656; background: #161a21; }
 .topbar { pointer-events: none; } .topbar .upd-slot { pointer-events: auto; }
+/* Search and Add mod go as far right as the window buttons allow (their exact width comes from Windows). */
+.main.tight .libhead { padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 142px)) + 6px); }
+/* An update is waiting: the button is lit, its arrow bobs and it glows softly. */
+.sideupd.go { animation: sidepop .5s cubic-bezier(.2,1.4,.4,1) both, sideglow 2.8s ease-in-out .6s infinite; }
+.sideupd.go svg { animation: updbob 1.6s ease-in-out infinite; }
+@keyframes sidepop { 0% { opacity: 0; transform: translateY(8px) scale(.94); } 100% { opacity: 1; transform: none; } }
+@keyframes sideglow { 0%,100% { box-shadow: 0 0 0 0 rgba(0,170,255,0); } 50% { box-shadow: 0 0 0 4px rgba(0,170,255,.18), 0 4px 18px rgba(0,170,255,.45); } }
