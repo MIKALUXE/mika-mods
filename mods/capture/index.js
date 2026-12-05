@@ -6,8 +6,13 @@ let S = null; // state
 
 exports.start = async (api, settings) => {
   const { BrowserWindow, Menu, ipcMain, screen, desktopCapturer, clipboard, globalShortcut, app } = api.electron;
+  const warn = (m) => (api.warn || api.log)(m);
   const st = { api, settings, wins: {}, handlers: [] };
   S = st;
+  // Captures happen on the screen the mouse is on, not always the main one.
+  const activeDisplay = () => screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const hideButton = () => { if (st.wins.button && !st.wins.button.isDestroyed()) st.wins.button.hide(); };
+  const showButton = () => { if (st.wins.button && !st.wins.button.isDestroyed() && st.settings.showButton !== false) st.wins.button.showInactive(); };
   const pre = path.join(__dirname, 'preload.js');
   const mk = (file, opts) => {
     const w = new BrowserWindow({ show: false, frame: false, transparent: true, skipTaskbar: true, alwaysOnTop: true, resizable: false,
@@ -23,11 +28,11 @@ exports.start = async (api, settings) => {
   };
   const toast = (t) => { if (st.wins.button && !st.wins.button.isDestroyed()) st.wins.button.webContents.send('cap:toast', t); };
 
-  async function grabScreen() {
-    const d = screen.getPrimaryDisplay();
+  async function grabScreen(d) {
     const size = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
     const src = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
     const s = src.find((x) => String(x.display_id) === String(d.id)) || src[0];
+    if (!s || s.thumbnail.isEmpty()) throw new Error('Windows did not return a picture of the screen');
     return s.thumbnail;
   }
   function output(img) {
@@ -48,15 +53,24 @@ exports.start = async (api, settings) => {
     if (st.menuOpen) st.menu.closePopup(st.wins.button);
   };
 
-  async function full() { closeMenu(); closeTemp(); await new Promise((r) => setTimeout(r, 150)); output(await grabScreen()); }
+  const fail = (e) => { showButton(); toast('Capture failed'); api.log('Capture failed: ' + (e && e.message || e)); };
+  // The button hides itself first, so it is never in the picture.
+  async function full() {
+    closeMenu(); closeTemp();
+    const d = activeDisplay();
+    hideButton();
+    try { await new Promise((r) => setTimeout(r, 150)); const img = await grabScreen(d); showButton(); output(img); }
+    catch (e) { fail(e); }
+  }
   async function region() {
     closeMenu();
     closeTemp();
-    if (st.wins.button) st.wins.button.hide();
-    await new Promise((r) => setTimeout(r, 150));
-    const img = await grabScreen();
-    if (st.wins.button && st.settings.showButton) st.wins.button.showInactive();
-    const d = screen.getPrimaryDisplay();
+    const d = activeDisplay();
+    hideButton();
+    let img;
+    try { await new Promise((r) => setTimeout(r, 150)); img = await grabScreen(d); }
+    catch (e) { return fail(e); }
+    showButton();
     st.shot = { img, d };
     const w = mk('overlay.html', { x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, transparent: false, backgroundColor: '#000', fullscreenable: false });
     st.wins.overlay = w;
@@ -78,6 +92,7 @@ exports.start = async (api, settings) => {
     const { img, d } = st.shot || {};
     closeTemp();
     if (!img) return;
+    if (!r || ![r.x, r.y, r.w, r.h].every(Number.isFinite)) return;
     const sf = img.getSize().width / d.size.width;
     output(img.crop({ x: Math.round(r.x * sf), y: Math.round(r.y * sf), width: Math.round(r.w * sf), height: Math.round(r.h * sf) }));
   });
@@ -115,11 +130,16 @@ exports.start = async (api, settings) => {
       });
     });
     st.closeMenu = closeMenu;
+    // The window is bigger than the button (room for the "Saved" message). Clicks on the empty
+    // part go through to whatever is underneath; only the button itself takes the mouse.
+    bw.setIgnoreMouseEvents(true, { forward: true });
+    on('cap:hover', (event, over) => { if (!bw.isDestroyed() && event.sender === bw.webContents) bw.setIgnoreMouseEvents(!over, { forward: true }); });
     bw.webContents.once('did-finish-load', () => { bw.webContents.send('cap:init', { left }); bw.showInactive(); });
   }
   if (st.settings.hotkey) {
-    try { if (!globalShortcut.register(st.settings.hotkey, region)) api.log('Hotkey is taken by another app: ' + st.settings.hotkey); st.hotkey = st.settings.hotkey; }
-    catch (e) { api.log('Invalid hotkey: ' + e.message); }
+    const key = st.settings.hotkey;
+    try { if (globalShortcut.register(key, region)) st.hotkey = key; else warn(`Hotkey ${key} is taken by another app`); }
+    catch (e) { warn('Hotkey is not valid: ' + key); }
   }
   return st;
 };

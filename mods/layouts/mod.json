@@ -1,21 +1,21 @@
 {
   "id": "layouts",
   "name": "Window layouts",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "tag": "Window",
-  "tagline": "Snap windows to halves, quarters and center with hotkeys",
+  "tagline": "Snap windows to halves, quarters, center or full screen with hotkeys",
   "runs": "Always in background",
   "hotkey": "Ctrl + Alt + arrows",
   "type": "module",
   "entry": "index.js",
   "bullets": [
     "Left half, right half, top, bottom and full screen",
-    "Center a window in one press",
-    "Works on whichever monitor the window is on"
+    "Quarters with U, I, J and K, and center with C",
+    "Works on whichever monitor the window is on, with no gaps at the edges"
   ],
   "steps": [
     "Click a window",
-    "Press Ctrl + Alt + Left or Right",
+    "Press Ctrl + Alt + an arrow for a half, or U / I / J / K for a quarter",
     "Ctrl + Alt + Enter for full screen, C to center"
   ],
   "permissions": [
@@ -25,8 +25,17 @@
     {
       "id": "mod",
       "label": "Modifier keys",
+      "desc": "Held together with the arrow or letter, for example Control+Alt",
       "type": "text",
       "default": "Control+Alt"
+    },
+    {
+      "id": "quarters",
+      "label": "Quarter hotkeys",
+      "desc": "U, I, J and K snap to the four corners. Turn off if they clash with another app.",
+      "type": "toggle",
+      "default": true
     }
-  ]
+  ],
+  "changes": "Snaps instantly instead of after a second or two, fills the screen edges with no gaps, and adds quarter layouts (U, I, J, K)."
 }

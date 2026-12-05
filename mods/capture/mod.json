@@ -1,23 +1,80 @@
 {
-  "id": "capture", "name": "Capture button", "version": "1.0.1", "tag": "Screenshots",
+  "id": "capture",
+  "name": "Capture button",
+  "version": "1.1.0",
+  "tag": "Screenshots",
   "tagline": "A small floating button for screenshots: drag a region, grab a window, or the full screen.",
-  "runs": "Always on top", "hotkey": "Ctrl+Shift+S",
-  "type": "module", "entry": "index.js",
+  "runs": "Always on top",
+  "hotkey": "Ctrl+Shift+S",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
     "Floating button that stays out of the way, in the corner you choose",
     "Drag to capture any region, pick a window, or capture the full screen",
     "Saves to your folder and copies to the clipboard automatically",
     "Works from the keyboard with a global hotkey"
   ],
-  "steps": ["Click the button (or press the hotkey)", "Choose Region, Window or Full screen", "The image is saved and copied, and a confirmation appears"],
-  "permissions": ["Reads the screen only when you capture", "Saves images to the folder you choose", "Writes to the clipboard"],
+  "steps": [
+    "Click the button (or press the hotkey)",
+    "Choose Region, Window or Full screen",
+    "The image is saved and copied, and a confirmation appears"
+  ],
+  "permissions": [
+    "Reads the screen only when you capture",
+    "Saves images to the folder you choose",
+    "Writes to the clipboard"
+  ],
   "settings": [
-    { "id": "showButton", "label": "Show floating button", "type": "toggle", "default": true },
-    { "id": "corner", "label": "Button corner", "type": "select", "options": ["Right", "Left"], "default": "Right" },
-    { "id": "hotkey", "label": "Region hotkey", "desc": "Electron format, e.g. CommandOrControl+Shift+S", "type": "text", "default": "CommandOrControl+Shift+S" },
-    { "id": "saveFolder", "label": "Save folder", "type": "folder", "default": "" },
-    { "id": "format", "label": "Format", "type": "select", "options": ["PNG", "JPG"], "default": "PNG" },
-    { "id": "copy", "label": "Copy to clipboard", "type": "toggle", "default": true },
-    { "id": "save", "label": "Save to file", "type": "toggle", "default": true }
-  ]
+    {
+      "id": "showButton",
+      "label": "Show floating button",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "corner",
+      "label": "Button corner",
+      "type": "select",
+      "options": [
+        "Right",
+        "Left"
+      ],
+      "default": "Right"
+    },
+    {
+      "id": "hotkey",
+      "label": "Region hotkey",
+      "type": "hotkey",
+      "default": "CommandOrControl+Shift+S"
+    },
+    {
+      "id": "saveFolder",
+      "label": "Save folder",
+      "type": "folder",
+      "default": ""
+    },
+    {
+      "id": "format",
+      "label": "Format",
+      "type": "select",
+      "options": [
+        "PNG",
+        "JPG"
+      ],
+      "default": "PNG"
+    },
+    {
+      "id": "copy",
+      "label": "Copy to clipboard",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "save",
+      "label": "Save to file",
+      "type": "toggle",
+      "default": true
+    }
+  ],
+  "changes": "Captures the screen your mouse is on (not only the main one), the button no longer blocks clicks around it and never appears in full-screen captures."
 }

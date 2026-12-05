@@ -1,7 +1,7 @@
 {
   "id": "mute",
   "name": "Mic mute",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Audio",
   "tagline": "Mute your microphone from anywhere with one key",
   "runs": "Always in background",
@@ -25,15 +25,16 @@
     {
       "id": "hotkey",
       "label": "Hotkey",
-      "type": "text",
+      "type": "hotkey",
       "default": "Alt+M"
     },
     {
       "id": "speakerKey",
       "label": "Speaker mute hotkey",
       "desc": "Leave empty to turn off",
-      "type": "text",
+      "type": "hotkey",
       "default": "Alt+Shift+M"
     }
-  ]
+  ],
+  "changes": "Mutes instantly instead of after a second or two, covers the microphone used by calls and meetings too, and shows whether the speakers are muted or on."
 }

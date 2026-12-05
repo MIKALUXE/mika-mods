@@ -21,8 +21,11 @@ function toast(api, text) {
   w.once('ready-to-show', () => { w.showInactive(); setTimeout(() => { if (!w.isDestroyed()) w.destroy(); }, 1400); });
 }
 
-const MIC = `Add-Type -TypeDefinition @"
+// Compiled once per app run. Bump the namespace whenever this code changes, so a running app loads the new one.
+const NS = 'MikaMic1';
+const INIT = `Add-Type -TypeDefinition @"
 using System; using System.Runtime.InteropServices;
+namespace ${NS} {
 [Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IAudioEndpointVolume { int f(); int g(); int h(); int i(); int j(); int k(); int l(); int m(); int n(); int o(); int p();
  int SetMute([MarshalAs(UnmanagedType.Bool)] bool b, Guid c); int GetMute(out bool b); }
@@ -31,28 +34,51 @@ interface IMMDevice { int Activate(ref Guid id, int ctx, IntPtr p, [MarshalAs(Un
 [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
 interface IMMDeviceEnumerator { int f(); int GetDefaultAudioEndpoint(int flow, int role, out IMMDevice d); }
 [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumerator {}
-public class Mic { public static string Toggle() {
- var e = new MMDeviceEnumerator() as IMMDeviceEnumerator; IMMDevice d; e.GetDefaultAudioEndpoint(1, 1, out d);
- Guid iid = typeof(IAudioEndpointVolume).GUID; object o; d.Activate(ref iid, 23, IntPtr.Zero, out o);
- var v = (IAudioEndpointVolume)o; bool m; v.GetMute(out m); v.SetMute(!m, Guid.Empty); return m ? "live" : "muted"; } }
-"@
-[Mic]::Toggle()`;
-const SPEAKER = `Add-Type -TypeDefinition @"
-using System.Runtime.InteropServices;
-public class K { [DllImport("user32.dll")] public static extern void keybd_event(byte v, byte s, int f, int e); }
-"@
-[K]::keybd_event(0xAD,0,0,0); [K]::keybd_event(0xAD,0,2,0)`;
+public class Audio {
+ static IAudioEndpointVolume Endpoint(int flow, int role) {
+  try {
+   var e = new MMDeviceEnumerator() as IMMDeviceEnumerator; IMMDevice d;
+   e.GetDefaultAudioEndpoint(flow, role, out d);
+   if (d == null) return null;
+   Guid iid = typeof(IAudioEndpointVolume).GUID; object o; d.Activate(ref iid, 23, IntPtr.Zero, out o);
+   return o as IAudioEndpointVolume;
+  } catch { return null; }
+ }
+ // flow: 0 = speakers, 1 = microphone. Calls and meetings can use a different default device
+ // (role 2) than everything else (role 1), so both are set to the same state.
+ public static string Toggle(int flow) {
+  var v = Endpoint(flow, 1); if (v == null) return "none";
+  bool m; v.GetMute(out m); v.SetMute(!m, Guid.Empty);
+  try { var c = Endpoint(flow, 2); if (c != null) c.SetMute(!m, Guid.Empty); } catch { }
+  return m ? "live" : "muted";
+ }
+}
+}
+"@`;
 
 exports.start = async (api, settings) => {
   const { globalShortcut } = api.electron;
+  const warn = (m) => (api.warn || api.log)(m);
   const st = { api, keys: [] };
   S = st;
-  const reg = (key, fn) => { if (!key) return; try { if (globalShortcut.register(key, fn)) st.keys.push(key); else api.log('Hotkey is taken: ' + key); } catch (e) { api.log('Invalid hotkey ' + key + ': ' + e.message); } };
-  reg(settings.hotkey || 'Alt+M', async () => {
-    const r = await ps(MIC);
-    if (/muted/.test(r)) toast(api, 'Microphone muted'); else if (/live/.test(r)) toast(api, 'Microphone on'); else api.log('Mic toggle failed: ' + r.slice(0, 200));
+  const sh = api.shell ? api.shell(INIT) : null;
+  if (sh && sh.warm) sh.warm();
+  const run = (cmd) => (sh ? sh.run(cmd) : ps(INIT + '\n' + cmd));
+  const reg = (key, fn) => {
+    if (!key) return;
+    try { if (globalShortcut.register(key, fn)) st.keys.push(key); else warn(`Hotkey ${key} is taken by another app`); }
+    catch (e) { warn('Hotkey is not valid: ' + key); }
+  };
+  reg(settings.hotkey === undefined ? 'Alt+M' : settings.hotkey, async () => {
+    const r = await run(`[${NS}.Audio]::Toggle(1)`);
+    if (/muted/.test(r)) toast(api, 'Microphone muted'); else if (/live/.test(r)) toast(api, 'Microphone on');
+    else if (/none/.test(r)) toast(api, 'No microphone found'); else api.log('Mic toggle failed: ' + r.slice(0, 200));
   });
-  reg(settings.speakerKey, async () => { await ps(SPEAKER); toast(api, 'Speakers toggled'); });
+  reg(settings.speakerKey, async () => {
+    const r = await run(`[${NS}.Audio]::Toggle(0)`);
+    if (/muted/.test(r)) toast(api, 'Speakers muted'); else if (/live/.test(r)) toast(api, 'Speakers on');
+    else api.log('Speaker toggle failed: ' + r.slice(0, 200));
+  });
   return st;
 };
 

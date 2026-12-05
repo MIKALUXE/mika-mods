@@ -41,9 +41,15 @@ class ModUpdater {
     else fs.renameSync(backup, target);
   }
 
-  base() {
+  // ref: a branch for registry.json, or the exact commit the registry was built from for mod files.
+  // Pinning files to that commit means a download can never mix two versions of the repository.
+  base(ref) {
     const { repo, branch } = this.cfg();
-    return `https://raw.githubusercontent.com/${repo}/${branch || 'main'}`;
+    return `https://raw.githubusercontent.com/${repo}/${ref || branch || 'main'}`;
+  }
+
+  fileRef(reg) {
+    return reg && /^[0-9a-f]{40}$/.test(String(reg.commit || '')) ? reg.commit : '';
   }
 
   async get(url) {
@@ -57,19 +63,29 @@ class ModUpdater {
 
   async fetchRegistry() {
     const buf = await this.get(`${this.base()}/registry.json?t=${Date.now()}`);
-    this.registry = JSON.parse(buf.toString('utf8'));
+    const reg = JSON.parse(buf.toString('utf8'));
+    if (!reg || typeof reg !== 'object' || typeof reg.mods !== 'object') throw new Error('The update list is not valid.');
+    this.registry = reg;
     return this.registry;
   }
 
-  // Compare the registry with what is on disk. localMods: { id: { version, dir } }
-  async check(localMods) {
+  // Compare the registry with what is on disk. localMods: { id: { version, dir, local } }
+  // appVersion: mods that need a newer app (minApp) are held back until the app is updated.
+  async check(localMods, appVersion) {
     const reg = await this.fetchRegistry();
     const result = {};
     for (const [id, remote] of Object.entries(reg.mods || {})) {
       const local = localMods[id];
-      if (!local) result[id] = { kind: 'new', version: remote.version };
-      else if (cmpVersion(remote.version, local.version) > 0) result[id] = { kind: 'update', version: remote.version, from: local.version };
-      else if (this.changedFiles(remote, local.dir).length) result[id] = { kind: 'update', version: remote.version, from: local.version };
+      const info = { version: remote.version, changes: remote.changes || '' };
+      if (appVersion && remote.minApp && cmpVersion(remote.minApp, appVersion) > 0) {
+        if (local && cmpVersion(remote.version, local.version) > 0) result[id] = { kind: 'needs-app', ...info, from: local.version, minApp: remote.minApp };
+        continue;
+      }
+      if (!local) { result[id] = { kind: 'new', ...info }; continue; }
+      const newer = cmpVersion(remote.version, local.version);
+      if (newer < 0) continue;                       // never replace a newer copy with an older one
+      if (newer === 0 && local.local) continue;      // a mod you are editing on this PC
+      if (newer > 0 || this.changedFiles(remote, local.dir).length) result[id] = { kind: 'update', ...info, from: local.version };
     }
     return result;
   }
@@ -102,7 +118,7 @@ class ModUpdater {
     const backup = path.join(this.backupDir, id);
     fs.mkdirSync(this.stagingDir, { recursive: true });
     const staged = fs.mkdtempSync(path.join(this.stagingDir, 'mod-'));
-    const base = this.base();
+    const base = this.base(this.fileRef(reg));
     const downloaded = [];
     try {
       for (const [file, hash] of files) {

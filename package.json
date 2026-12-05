@@ -1,7 +1,7 @@
 {
   "name": "mika-mods",
   "productName": "MIKA Mods",
-  "version": "0.1.13",
+  "version": "0.2.0",
   "description": "Manage your own Windows mods from one place",
   "main": "src/main.js",
   "author": "MIKALUXE",
@@ -9,6 +9,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
+    "test": "node --test",
     "registry": "node scripts/build-registry.js",
     "dist": "node scripts/build-registry.js && electron-builder --win --publish never",
     "release": "node scripts/build-registry.js && electron-builder --win --publish always"

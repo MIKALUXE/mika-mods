@@ -1,25 +1,110 @@
 {
-  "id": "clipboard", "name": "Clipboard history", "version": "2.0.0", "tag": "Productivity",
-  "tagline": "Remembers everything you copy: text, links and images. Press a hotkey, search, and paste.",
-  "runs": "Always in background", "hotkey": "Ctrl+Shift+V",
-  "type": "module", "entry": "index.js",
+  "id": "clipboard",
+  "name": "Clipboard history",
+  "version": "2.1.0",
+  "tag": "Productivity",
+  "tagline": "Remembers everything you copy: text, links and images. Press a hotkey, search, preview and paste.",
+  "runs": "Always in background",
+  "hotkey": "Ctrl+Shift+V",
+  "type": "module",
+  "entry": "index.js",
   "bullets": [
-    "Saves text and images, with hundreds or thousands of items kept across restarts",
-    "Search, filter by text, images or links, and see a preview before you paste",
-    "Pin items so they never expire, even when you clear the history",
-    "Skips copies from password managers, and you control the age, count and size limits"
+    "Saves text and images, kept across restarts for as long as you choose",
+    "The window is only as tall as your history, with clear rows for text and images",
+    "Quick preview: press Space to see an image or a long text at full size before you paste",
+    "Pin items so they never expire, search and filter, and skip password manager copies"
   ],
-  "steps": ["Copy things as usual", "Press the hotkey in any app", "Search or arrow to an item and press Enter to paste it"],
-  "permissions": ["Reads the clipboard (text and images) while running", "Saves history in the app's data folder on this PC", "Pastes into the app you are using"],
+  "steps": [
+    "Copy things as usual",
+    "Press the hotkey in any app",
+    "Arrow to an item, press Space to preview it or Enter to paste it"
+  ],
+  "permissions": [
+    "Reads the clipboard (text and images) while running",
+    "Saves history in the app's data folder on this PC",
+    "Pastes into the app you are using"
+  ],
   "settings": [
-    { "id": "hotkey", "label": "Open hotkey", "type": "text", "default": "CommandOrControl+Shift+V" },
-    { "id": "maxItems", "label": "Items to keep", "desc": "Pinned items do not count toward this.", "type": "number", "min": 20, "max": 5000, "default": 500 },
-    { "id": "persist", "label": "Keep history after restart", "desc": "Saves history on this PC. Turn off to keep it in memory only.", "type": "toggle", "default": true },
-    { "id": "keepDays", "label": "Delete unpinned items after (days)", "desc": "0 keeps them until the item limit is reached.", "type": "number", "min": 0, "max": 365, "default": 30 },
-    { "id": "saveImages", "label": "Save images", "type": "toggle", "default": true },
-    { "id": "maxImageMB", "label": "Largest image to save (MB)", "type": "number", "min": 1, "max": 100, "default": 25 },
-    { "id": "maxTextKB", "label": "Longest text to save (KB)", "type": "number", "min": 1, "max": 10240, "default": 1024 },
-    { "id": "maxStorageMB", "label": "Total history size limit (MB)", "desc": "Oldest unpinned items go first when this is exceeded.", "type": "number", "min": 50, "max": 5000, "default": 500 },
-    { "id": "skipSensitive", "label": "Skip password manager copies", "desc": "Ignores items that apps such as 1Password and KeePass mark as private.", "type": "toggle", "default": true }
-  ]
+    {
+      "id": "hotkey",
+      "label": "Open hotkey",
+      "type": "hotkey",
+      "default": "CommandOrControl+Shift+V"
+    },
+    {
+      "id": "position",
+      "label": "Open at",
+      "desc": "Where the clipboard window appears.",
+      "type": "select",
+      "options": [
+        "Cursor",
+        "Center"
+      ],
+      "default": "Cursor"
+    },
+    {
+      "id": "persist",
+      "label": "Keep history after restart",
+      "desc": "History is saved on this PC, in the app data folder (the folder button in the clipboard window opens it). Turn off to keep it in memory only.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "keepDays",
+      "label": "Delete unpinned items after (days)",
+      "desc": "Pinned items are never deleted. 0 keeps everything until the item limit is reached.",
+      "type": "number",
+      "min": 0,
+      "max": 365,
+      "default": 30
+    },
+    {
+      "id": "maxItems",
+      "label": "Items to keep",
+      "desc": "Pinned items do not count toward this.",
+      "type": "number",
+      "min": 20,
+      "max": 5000,
+      "default": 500
+    },
+    {
+      "id": "saveImages",
+      "label": "Save images",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "maxImageMB",
+      "label": "Largest image to save (MB)",
+      "type": "number",
+      "min": 1,
+      "max": 100,
+      "default": 25
+    },
+    {
+      "id": "maxTextKB",
+      "label": "Longest text to save (KB)",
+      "type": "number",
+      "min": 1,
+      "max": 10240,
+      "default": 1024
+    },
+    {
+      "id": "maxStorageMB",
+      "label": "Total history size limit (MB)",
+      "desc": "Oldest unpinned items go first when this is exceeded.",
+      "type": "number",
+      "min": 50,
+      "max": 5000,
+      "default": 500
+    },
+    {
+      "id": "skipSensitive",
+      "label": "Skip password manager copies",
+      "desc": "Ignores items that apps such as 1Password and KeePass mark as private.",
+      "type": "toggle",
+      "default": true
+    }
+  ],
+  "changes": "New look: the window fits its content, images get a full-size quick preview (Space), rows are grouped by day, and Clear asks before it deletes. Uses less CPU while an image is on the clipboard."
 }

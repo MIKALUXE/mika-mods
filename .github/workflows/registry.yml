@@ -5,17 +5,33 @@ on:
     paths: ['mods/**', 'scripts/build-registry.js']
 permissions:
   contents: write
+# One run at a time; a newer push replaces a run that has not started yet.
+concurrency:
+  group: mod-registry
+  cancel-in-progress: false
 jobs:
   registry:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: node scripts/build-registry.js
+      - name: Build registry from the newest main
+        run: |
+          # GITHUB_SHA would be the commit that started this run; use what is checked out instead.
+          GITHUB_SHA="$(git rev-parse HEAD)" node scripts/build-registry.js
       - name: Commit registry
         run: |
           git config user.name "mika-mods-bot"
           git config user.email "bot@users.noreply.github.com"
           git add registry.json
-          git diff --cached --quiet || (git commit -m "Update mod registry" && git push)
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update mod registry"
+          for i in 1 2 3; do
+            git push && exit 0
+            git pull --rebase
+            GITHUB_SHA="$(git rev-parse HEAD~1)" node scripts/build-registry.js
+            git add registry.json && git commit --amend --no-edit
+          done
+          exit 1

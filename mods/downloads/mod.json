@@ -1,7 +1,7 @@
 {
   "id": "downloads",
   "name": "Downloads sorter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Files",
   "tagline": "Sorts new downloads into tidy folders by type",
   "runs": "Always in background",
@@ -43,5 +43,6 @@
       "type": "toggle",
       "default": false
     }
-  ]
+  ],
+  "changes": "No longer fills its log when a file is open in another app, and warns you if the folder is missing."
 }

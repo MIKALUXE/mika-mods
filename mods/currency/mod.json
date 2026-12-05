@@ -1,7 +1,7 @@
 {
   "id": "currency",
   "name": "Currency converter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Money",
   "tagline": "Convert any amount with live rates, from one hotkey",
   "runs": "On demand",
@@ -25,7 +25,7 @@
     {
       "id": "hotkey",
       "label": "Hotkey",
-      "type": "text",
+      "type": "hotkey",
       "default": "Alt+C"
     },
     {
@@ -66,5 +66,6 @@
       ],
       "default": "ILS"
     }
-  ]
+  ],
+  "changes": "Dirham (AED) now converts, pasted amounts like 1,250.50 are read correctly, and the copied result is always a clean number."
 }

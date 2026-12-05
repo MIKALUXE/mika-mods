@@ -1,7 +1,7 @@
 {
   "id": "focus",
   "name": "Focus mode",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Focus",
   "tagline": "Timer sessions that dim your other screens",
   "runs": "Starts when you press the hotkey",
@@ -25,7 +25,7 @@
     {
       "id": "hotkey",
       "label": "Hotkey",
-      "type": "text",
+      "type": "hotkey",
       "default": "Alt+F"
     },
     {
@@ -50,5 +50,6 @@
       "type": "toggle",
       "default": true
     }
-  ]
+  ],
+  "changes": "The timer stays accurate after sleep and can no longer start on a break by mistake."
 }

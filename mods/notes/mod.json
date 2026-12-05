@@ -1,7 +1,7 @@
 {
   "id": "notes",
   "name": "Quick notes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Productivity",
   "tagline": "A scratchpad one hotkey away, saved as you type",
   "runs": "On demand",
@@ -25,8 +25,12 @@
     {
       "id": "hotkey",
       "label": "Hotkey",
-      "type": "text",
+      "type": "hotkey",
       "default": "Alt+N"
     }
-  ]
+  ],
+  "backup": [
+    "notes.json"
+  ],
+  "changes": "The last words you type are always saved, even if you switch notes or close right away. Notes are now included in backups."
 }

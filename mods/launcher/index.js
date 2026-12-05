@@ -9,7 +9,7 @@ function scan(dir, depth, out) {
   for (const e of list) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) { if (depth > 0) scan(p, depth - 1, out); }
-    else if (/\.(lnk|exe|url)$/i.test(e.name)) out.push({ kind: 'app', name: e.name.replace(/\.(lnk|exe|url)$/i, ''), path: p });
+    else if (/\.(lnk|exe|url)$/i.test(e.name) && !/uninstall|uninst\b/i.test(e.name)) out.push({ kind: 'app', name: e.name.replace(/\.(lnk|exe|url)$/i, ''), path: p });
   }
 }
 function scanFolder(dir, out) {
@@ -20,6 +20,7 @@ function scanFolder(dir, out) {
 
 exports.start = async (api, settings) => {
   const { BrowserWindow, ipcMain, screen, globalShortcut, shell } = api.electron;
+  const warn = (m) => (api.warn || api.log)(m);
   const st = { api, handlers: [], index: [], usage: {} };
   S = st;
   const usageFile = path.join(api.dataDir, 'usage.json');
@@ -27,8 +28,11 @@ exports.start = async (api, settings) => {
   const build = () => {
     const out = [];
     for (const d of [path.join(process.env.ProgramData || 'C:\\ProgramData', 'Microsoft\\Windows\\Start Menu\\Programs'), path.join(process.env.APPDATA || '', 'Microsoft\\Windows\\Start Menu\\Programs')]) scan(d, 3, out);
-    for (const f of String(settings.folders || '').split(';').map((s) => s.trim()).filter(Boolean)) scanFolder(f, out);
-    st.index = out;
+    // The same app is often in both Start menu folders: list it once.
+    const seen = new Set();
+    const apps = out.filter((it) => { const k = it.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    for (const f of String(settings.folders || '').split(';').map((s) => s.trim()).filter(Boolean)) scanFolder(f, apps);
+    st.index = apps;
   };
   build(); st.refresh = setInterval(build, 10 * 60 * 1000);
 
@@ -48,30 +52,35 @@ exports.start = async (api, settings) => {
     return res;
   });
   ipcMain.handle('launch:run', async (_e, it) => {
-    if (!it) return;
+    if (!it || typeof it.path !== 'string') return;
     st.win.hide();
     st.usage[it.path] = (st.usage[it.path] || 0) + 1;
     try { fs.writeFileSync(usageFile, JSON.stringify(st.usage)); } catch (e) { /* ignore */ }
     if (it.kind === 'mod') { it.enabled ? await api.mods.disable(it.path) : await api.mods.enable(it.path); }
-    else if (it.kind === 'url') shell.openExternal(it.path);
-    else shell.openPath(it.path);
+    else if (it.kind === 'url') { if (/^https?:\/\//i.test(it.path)) shell.openExternal(it.path); }
+    else { const err = await shell.openPath(it.path); if (err) api.log('Could not open ' + it.name + ': ' + err); }
   });
-  ipcMain.on('launch:close', () => st.win.hide());
+  ipcMain.on('launch:close', () => { if (st.win && !st.win.isDestroyed()) st.win.hide(); });
   st.handlers.push('launch:query', 'launch:run', 'launch:close');
 
   st.win = new BrowserWindow({ width: 560, height: 420, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
     backgroundColor: '#15181d', webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false } });
   st.win.setAlwaysOnTop(true, 'screen-saver');
   st.win.loadFile(path.join(__dirname, 'popup.html'));
-  st.win.on('blur', () => st.win.hide());
+  st.win.on('blur', () => { if (!st.win.isDestroyed()) st.win.hide(); });
   const open = () => {
     if (st.win.isVisible()) return st.win.hide();
     const wa = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
     st.win.setPosition(Math.round(wa.x + wa.width / 2 - 280), Math.round(wa.y + wa.height * 0.22));
     st.win.webContents.send('launch:open'); st.win.show(); st.win.focus();
   };
-  try { if (!globalShortcut.register(settings.hotkey || 'Alt+Space', open)) api.log('Hotkey is taken: ' + settings.hotkey); st.hotkey = settings.hotkey || 'Alt+Space'; }
-  catch (e) { api.log('Invalid hotkey: ' + e.message); }
+  {
+    const key = settings.hotkey === undefined ? 'Alt+Space' : settings.hotkey;
+    if (key) {
+      try { if (globalShortcut.register(key, open)) st.hotkey = key; else warn(`Hotkey ${key} is taken by another app`); }
+      catch (e) { warn('Hotkey is not valid: ' + key); }
+    }
+  }
   return st;
 };
 

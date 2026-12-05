@@ -4,8 +4,9 @@ const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const { HistoryStore } = require('./store');
 
-const W = 520;
-const H = 600;
+const W = 520;          // list width
+const MAX_H = 620;      // the list grows with its content up to this height
+const MIN_H = 150;
 const MB = 1024 * 1024;
 let S = null;
 
@@ -17,8 +18,9 @@ const limits = (s) => ({
 });
 
 exports.start = async (api, settings) => {
-  const { BrowserWindow, ipcMain, screen, clipboard, globalShortcut, nativeImage } = api.electron;
-  const st = { api, settings: { ...settings }, handlers: [], invokes: [], lastText: '', lastImg: '', selfImg: false, hotkey: null };
+  const { BrowserWindow, ipcMain, screen, clipboard, globalShortcut, nativeImage, shell } = api.electron;
+  const warn = (m) => (api.warn || api.log)(m);
+  const st = { api, settings: { ...settings }, handlers: [], invokes: [], lastText: '', lastImg: '', imgAt: 0, selfImg: false, hotkey: null, size: { w: W, h: 320 }, pending: null };
   S = st;
   st.store = new HistoryStore({ dir: api.dataDir, persist: st.settings.persist !== false });
   st.store.load();
@@ -48,6 +50,11 @@ exports.start = async (api, settings) => {
   };
 
   const captureImage = () => {
+    // Reading a big image and comparing it is heavy, so while one image sits on the clipboard
+    // it is re-checked every few seconds instead of on every tick.
+    const now = Date.now();
+    if (st.lastImg && now - st.imgAt < 2500) return;
+    st.imgAt = now;
     let img;
     try { img = clipboard.readImage(); } catch (e) { return; }
     if (!img || img.isEmpty()) return;
@@ -71,12 +78,12 @@ exports.start = async (api, settings) => {
       try { text = clipboard.readText(); } catch (e) { /* ignore */ }
       if (text) {
         captureText(text);
-        st.lastImg = '';
+        st.lastImg = ''; st.imgAt = 0;
       } else {
         st.lastText = '';
         let formats = [];
         try { formats = clipboard.availableFormats(); } catch (e) { /* ignore */ }
-        if (formats.some((f) => f.startsWith('image/'))) captureImage(); else st.lastImg = '';
+        if (formats.some((f) => f.startsWith('image/'))) captureImage(); else { st.lastImg = ''; st.imgAt = 0; }
       }
     } catch (e) { api.log('Clipboard capture failed: ' + e.message); }
     st.timer = setTimeout(tick, 600);
@@ -90,7 +97,8 @@ exports.start = async (api, settings) => {
     : { id: it.id, type: 'image', pinned: it.pinned, ts: it.ts, w: it.w, h: it.h, size: it.size, thumb: thumbUrl(it), url: imgUrl(it) });
   const snapshot = (q, filter) => {
     const r = st.store.query(typeof q === 'string' ? q.slice(0, 200) : '', typeof filter === 'string' ? filter : 'all');
-    return { total: r.total, all: r.all, counts: st.store.counts(), items: r.items.map(summary) };
+    return { total: r.total, all: r.all, counts: st.store.counts(), items: r.items.map(summary),
+      keep: { days: limits(st.settings).keepDays, items: limits(st.settings).maxItems, saved: st.settings.persist !== false } };
   };
 
   const on = (ch, fn) => { ipcMain.on(ch, fn); st.handlers.push([ch, fn]); };
@@ -102,8 +110,10 @@ exports.start = async (api, settings) => {
   handle('clip:detail', (_e, id) => {
     const it = isId(id) ? st.store.get(id) : null;
     if (!it || it.type !== 'text') return null;
-    return { text: it.text.slice(0, 2000), len: it.text.length };
+    return { text: it.text.slice(0, 200000), len: it.text.length };
   });
+  on('clip:openFolder', () => { hide(); shell.openPath(api.dataDir); });
+  on('clip:openImage', (_e, id) => { const it = isId(id) ? st.store.get(id) : null; if (it && it.type === 'image') { hide(); shell.openPath(st.store.imgPath(id)); } });
   handle('clip:pin', (_e, id) => { if (isId(id)) st.store.togglePin(id); return true; });
   handle('clip:delete', (_e, id) => { if (isId(id)) st.store.remove(id); return true; });
   handle('clip:clear', (_e, all) => { st.store.clear({ keepPinned: !all }); return true; });
@@ -130,21 +140,44 @@ exports.start = async (api, settings) => {
     if (mode !== 'copy') setTimeout(() => api.paste(), 80);
   });
 
-  st.win = new BrowserWindow({ width: W, height: H, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
+  st.win = new BrowserWindow({ width: W, height: st.size.h, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
     transparent: false, backgroundColor: '#15181d', webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false } });
   st.win.setAlwaysOnTop(true, 'screen-saver');
   st.win.loadFile(path.join(__dirname, 'popup.html'));
   st.win.on('blur', hide);
 
+  // The window is as tall as its content (a short history is a short window) and grows for a preview.
+  const place = (anchor) => {
+    const wa = screen.getDisplayNearestPoint(anchor).workArea;
+    const w = Math.min(st.size.w, wa.width), h = Math.min(st.size.h, wa.height);
+    const x = Math.min(Math.max(anchor.x, wa.x), wa.x + wa.width - w);
+    const y = Math.min(Math.max(anchor.y, wa.y), wa.y + wa.height - h);
+    st.win.setBounds({ x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h) });
+  };
+  const reveal = () => {
+    if (!st.pending || st.win.isDestroyed()) return;
+    clearTimeout(st.pending.timer);
+    const anchor = st.pending.anchor; st.pending = null;
+    place(anchor);
+    st.win.show(); st.win.focus();
+  };
+  on('clip:size', (_e, w, h) => {
+    if (st.win.isDestroyed()) return;
+    st.size = { w: Math.round(num(w, W, W, 1100)), h: Math.round(num(h, 320, MIN_H, 760)) };
+    if (st.pending) return reveal();
+    if (st.win.isVisible()) { const b = st.win.getBounds(); place({ x: b.x, y: b.y }); }
+  });
   const open = () => {
     if (st.win.isVisible()) return hide();
     const p = screen.getCursorScreenPoint();
-    const wa = screen.getDisplayNearestPoint(p).workArea;
-    const x = Math.min(Math.max(p.x - 40, wa.x), wa.x + wa.width - W);
-    const y = Math.min(Math.max(p.y - 40, wa.y), wa.y + wa.height - H);
-    st.win.setPosition(Math.round(x), Math.round(y));
+    let anchor = { x: p.x - 40, y: p.y - 40 };
+    if (st.settings.position === 'Center') {
+      const wa = screen.getDisplayNearestPoint(p).workArea;
+      anchor = { x: wa.x + (wa.width - W) / 2, y: wa.y + wa.height * 0.18 };
+    }
+    // Shown as soon as the page reports its size, so it never flashes at the wrong height.
+    st.pending = { anchor, timer: setTimeout(reveal, 350) };
     st.win.webContents.send('clip:open');
-    st.win.show(); st.win.focus();
   };
   st.open = open;
 
@@ -154,8 +187,8 @@ exports.start = async (api, settings) => {
     if (!key) return;
     try {
       if (globalShortcut.register(key, open)) st.hotkey = key;
-      else api.log('Hotkey is taken by another app: ' + key);
-    } catch (e) { api.log('Invalid hotkey: ' + e.message); }
+      else warn(`Hotkey ${key} is taken by another app`);
+    } catch (e) { warn('Hotkey is not valid: ' + key); }
   };
   st.register();
   return st;
@@ -174,6 +207,7 @@ exports.stop = async () => {
   if (!S) return;
   const { ipcMain, globalShortcut } = S.api.electron;
   clearTimeout(S.timer);
+  if (S.pending) clearTimeout(S.pending.timer);
   for (const [ch, fn] of S.handlers) ipcMain.removeListener(ch, fn);
   for (const ch of S.invokes) ipcMain.removeHandler(ch);
   if (S.hotkey) try { globalShortcut.unregister(S.hotkey); } catch (e) { /* ignore */ }

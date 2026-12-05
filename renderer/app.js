@@ -9,7 +9,38 @@
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const thumb = (id) => `<div class="thumb">${(window.THUMBS && window.THUMBS[id]) || ''}</div>`;
-  const STATUS = { running: 'Running', stopped: 'Stopped', failed: 'Crashed — see log', disabled: 'Disabled', paused: 'Paused', 'not-installed': 'Not installed', soon: 'Coming soon' };
+  const STATUS = { running: 'Running', stopped: 'Stopped', failed: 'Stopped with an error. Open the log.', disabled: 'Disabled', paused: 'Paused', 'not-installed': 'Not installed', soon: 'Coming soon' };
+
+  // ---------- hotkeys ----------
+  // Stored in Electron's format ("Control+Shift+V"); shown the way people read them ("Ctrl + Shift + V").
+  const CODE_KEYS = { Space: 'Space', Enter: 'Return', NumpadEnter: 'Return', Tab: 'Tab', ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right',
+    Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown', Insert: 'Insert', Delete: 'Delete', Backspace: 'Backspace', PrintScreen: 'PrintScreen',
+    Semicolon: ';', Equal: '=', Comma: ',', Minus: '-', Period: '.', Slash: '/', Backquote: '`', BracketLeft: '[', Backslash: '\\', BracketRight: ']', Quote: "'",
+    NumpadAdd: 'numadd', NumpadSubtract: 'numsub', NumpadMultiply: 'nummult', NumpadDivide: 'numdiv', NumpadDecimal: 'numdec' };
+  function accelFromEvent(e) {
+    const c = e.code || '';
+    let key = '';
+    if (/^Key[A-Z]$/.test(c)) key = c.slice(3);                 // by position, so it works on any keyboard language
+    else if (/^Digit\d$/.test(c)) key = c.slice(5);
+    else if (/^Numpad\d$/.test(c)) key = 'num' + c.slice(6);
+    else if (/^F\d{1,2}$/.test(c)) key = c;
+    else key = CODE_KEYS[c] || '';
+    if (!key) return null;                                      // a modifier on its own, or a key we cannot register
+    const mods = [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Super'].filter(Boolean);
+    if (!mods.length && !/^F\d{1,2}$/.test(key)) return null;   // a plain letter would block normal typing
+    return [...mods, key].join('+');
+  }
+  const normAccel = (a) => String(a || '').split('+').map((p) => p.trim().toLowerCase()).map((p) => (p === 'commandorcontrol' || p === 'cmdorctrl' || p === 'ctrl' ? 'control' : p === 'enter' ? 'return' : p)).filter(Boolean).sort().join('+');
+  const prettyAccel = (a) => String(a || '').split('+').map((p) => p.trim()).filter(Boolean).map((p) => (/^(commandorcontrol|cmdorctrl|control)$/i.test(p) ? 'Ctrl' : /^super$/i.test(p) ? 'Win' : /^return$/i.test(p) ? 'Enter' : p.length === 1 ? p.toUpperCase() : p)).join(' + ');
+  function hotkeyOwner(accel, exceptMod, exceptKey) {
+    const n = normAccel(accel); if (!n) return null;
+    if (n === normAccel('Control+Alt+Shift+P')) return 'Emergency pause';
+    for (const m of S.mods) {
+      if (!m.installed) continue;
+      for (const sc of m.schema) if (sc.type === 'hotkey' && !(m.id === exceptMod && sc.id === exceptKey) && normAccel(m.values[sc.id]) === n) return m.name;
+    }
+    return null;
+  }
 
   function applyTheme() {
     const t = S.general.theme || 'Dark';
@@ -48,6 +79,10 @@
     const a = `data-mod="${esc(m.id)}" data-key="${esc(s.id)}"`;
     if (s.type === 'toggle') return `<div class="row">${label}${toggle(v, `data-set="toggle" ${a}`)}</div>`;
     if (s.type === 'select') return `<div class="row">${label}${seg(s.options, v, `data-set="select" ${a}`)}</div>`;
+    if (s.type === 'hotkey') {
+      const rec = S.rec && S.rec.mod === m.id && S.rec.key === s.id;
+      return `<div class="row">${label}<div class="hk"><button class="hkbtn ${rec ? 'rec' : ''}" data-act="recHotkey" ${a} title="Click, then press the keys you want">${rec ? 'Press keys… (Esc to cancel)' : (v ? esc(prettyAccel(v)) : 'Not set')}</button>${v && !rec ? `<button class="hkx" data-act="clearHotkey" ${a} title="Turn this hotkey off" aria-label="Turn this hotkey off">×</button>` : ''}</div></div>`;
+    }
     if (s.type === 'number') return `<div class="row">${label}<input type="number" style="width:110px" value="${esc(v)}" min="${s.min ?? ''}" max="${s.max ?? ''}" data-set="number" ${a}></div>`;
     if (s.type === 'folder') return `<div class="row">${label}<div style="display:flex;gap:8px;align-items:center"><span class="value-chip" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v || 'Default')}</span><button class="btn small" data-set="folder" ${a}>Choose</button></div></div>`;
     if (s.type === 'snippets') {
@@ -60,7 +95,11 @@
     }
     return `<div class="row">${label}<input type="text" style="width:220px" value="${esc(v)}" data-set="text" ${a}></div>`;
   }
-  function statusDot(m) { return `<span class="s ${m.status}">${m.status === 'running' ? '● ' : ''}${STATUS[m.status] || m.status}</span>`; }
+  function statusDot(m) {
+    if (m.needsApp) return `<span class="s failed">Needs MIKA Mods ${esc(m.needsApp)} or newer</span>`;
+    if (m.warning) return `<span class="s warnline" title="${esc(m.warning)}">● Running · ${esc(m.warning)}</span>`;
+    return `<span class="s ${m.status}">${m.status === 'running' ? '● ' : ''}${STATUS[m.status] || m.status}</span>`;
+  }
   function actionButtons(m, big) {
     const b = S.busy[m.id]; const c = big ? 'btn big' : 'btn';
     if (m.soon) return `<button class="${c}" disabled>Coming soon</button>`;
@@ -72,7 +111,14 @@
       <button class="${c}" data-act="log" data-id="${m.id}">Log</button>
       <button class="${c} danger" data-act="remove" data-id="${m.id}" ${b ? 'disabled' : ''}>Remove</button>`;
   }
-  function updateChip(m) { return m.update ? `<button class="btn small primary updbtn" data-act="updateOne" data-id="${m.id}" ${S.busy['upd-' + m.id] ? 'disabled' : ''}>${S.busy['upd-' + m.id] ? 'Updating…' : 'Update to ' + esc(m.update.version)}</button>` : ''; }
+  function updateChip(m, compact) {
+    const u = m.update; if (!u) return '';
+    if (compact && u.kind !== 'needs-app') { const busy = S.busy['upd-' + m.id]; return `<button class="btn small primary updbtn" data-act="updateOne" data-id="${esc(m.id)}" ${busy ? 'disabled' : ''} title="Update to ${esc(u.version)}${u.changes ? ': ' + esc(u.changes) : ''}">${busy ? 'Updating…' : 'Update'}</button>`; }
+    if (u.kind === 'needs-app') return `<span class="chip warn updbtn" title="Version ${esc(u.version)} needs MIKA Mods ${esc(u.minApp)} or newer. Update the app first.">Update needs a newer app</span>`;
+    const busy = S.busy['upd-' + m.id];
+    return `<button class="btn small primary updbtn" data-act="updateOne" data-id="${esc(m.id)}" ${busy ? 'disabled' : ''} title="${esc(u.changes || '')}">${busy ? 'Updating…' : 'Update to ' + esc(u.version)}</button>`;
+  }
+  const realUpdates = () => S.mods.filter((m) => m.update && m.update.kind !== 'needs-app');
 
   // ---------- pages ----------
   function banners() {
@@ -82,7 +128,8 @@
     const u = S.appUpdate;
     if (u && (u.state === 'downloaded' || u.state === 'ready')) h += `<div class="banner accent"><span>MIKA Mods ${esc(u.version || '')} is ready to install.</span><button class="btn small primary" data-act="installApp">Restart &amp; update</button></div>`;
     else if (u && (u.state === 'available' || u.state === 'downloading')) h += `<div class="banner accent"><span>Downloading MIKA Mods ${esc(u.version || '')}…</span></div>`;
-    const ups = S.mods.filter((m) => m.update);
+    if (S.info.settingsRecovered && !S.hideRecovered) h += `<div class="banner warn"><span>Your settings file was damaged, so MIKA Mods loaded the last good copy. Check that your mods and settings look right.</span><button class="btn small" data-act="dismissRecovered">OK</button></div>`;
+    const ups = realUpdates();
     if (ups.length) h += `<div class="banner accent"><span>${ups.length} mod update${ups.length > 1 ? 's' : ''} available: ${ups.map((m) => esc(m.name)).join(', ')}</span><button class="btn small primary" data-act="updateAll" ${S.busy.__all ? 'disabled' : ''}>${S.busy.__all ? 'Updating…' : 'Update all'}</button></div>`;
     return h;
   }
@@ -95,16 +142,17 @@
       <div class="mod-row ${m.id === S.sel ? 'sel' : ''}">
         <button class="pick" data-act="select" data-id="${m.id}">
           <div class="mini-thumb">${thumb(m.id)}</div>
-          <div style="min-width:0"><div class="t">${esc(m.name)} ${updateChip(m)}</div><div class="d">${esc(m.tagline)}</div><div class="s">${statusDot(m)}</div></div>
+          <div style="min-width:0"><div class="t">${esc(m.name)}</div><div class="d">${esc(m.tagline)}</div><div class="s">${statusDot(m)}</div></div>
         </button>
-        ${toggle(m.enabled, `data-act="${m.enabled ? 'disable' : 'enable'}" data-id="${m.id}"`, S.busy[m.id])}
+        ${updateChip(m, true)}
+        ${toggle(m.enabled, `data-act="${m.enabled ? 'disable' : 'enable'}" data-id="${m.id}" aria-label="${m.enabled ? 'Disable' : 'Enable'} ${esc(m.name)}"`, S.busy[m.id])}
       </div>`).join('');
     const detail = sel ? `
       <div class="detail">
         <h2>${esc(sel.name)}</h2><div class="tag">${esc(sel.tagline)}</div>
         <div class="group-title">Settings</div>
         ${sel.schema.length ? `<div class="card-body" style="padding:0">${sel.schema.map((s) => settingRow(sel, s)).join('')}</div>` : '<div class="hint" style="padding:8px 0 16px">This mod has no settings.</div>'}
-        <div class="actions">${actionButtons(sel)}<button class="btn" data-act="profile" data-id="${sel.id}">About</button></div>
+        <div class="actions">${actionButtons(sel)}<button class="btn" data-act="profile" data-id="${sel.id}">About</button>${sel.schema.length ? `<button class="btn" data-act="resetSettings" data-id="${sel.id}">Reset settings</button>` : ''}</div>
       </div>` : '';
     return `<h1>My mods</h1><div class="sub">${list.length ? `${list.filter((m) => m.status === 'running').length} of ${list.length} running` : 'Nothing installed yet'}</div>${banners()}
       <div class="split"><div class="mod-list">${rows}<button class="browse" data-act="nav" data-id="library">+ Browse library</button></div>${detail || '<div class="detail empty" style="flex:1">Install a mod from the library to get started.</div>'}</div>`;
@@ -132,12 +180,14 @@
   function pageProfile() {
     const m = mod(S.profile);
     if (!m) return pageLibrary();
-    const facts = [['Version', m.version], ['Runs', m.runs], ['Hotkey', m.hotkey]].filter((f) => f[1]);
+    const hk = m.schema.find((x) => x.type === 'hotkey');
+    const facts = [['Version', m.version], ['Runs', m.runs], ['Hotkey', m.installed && hk ? (prettyAccel(m.values[hk.id]) || 'Not set') : m.hotkey]].filter((f) => f[1]);
     return `${banners()}<button class="back" data-act="nav" data-id="library">← Library</button>
       <div class="hero"><div class="thumb-wrap">${thumb(m.id)}</div>
         <div class="info"><h1>${esc(m.name)}</h1><div class="tagline">${esc(m.tagline)}</div>
           <div class="btns">${actionButtons(m, true)}${updateChip(m)}</div>
           <div class="facts">${facts.map((f) => `<div><small>${f[0]}</small><span>${esc(f[1])}</span></div>`).join('')}</div></div></div>
+      ${m.update && m.update.changes ? `<div class="newbox"><b>New in ${esc(m.update.version)}</b><span>${esc(m.update.changes)}</span></div>` : ''}
       ${m.local ? `<div class="pubbox"><div><b>Local only</b><span>Added from this PC. Only you can see it. Publish it so every install gets it from the Library, with no app update.</span></div><div class="pubbtns"><button class="btn primary" data-act="publish" data-id="${m.id}" ${S.busy['pub-' + m.id] ? 'disabled' : ''}>${S.busy['pub-' + m.id] ? 'Uploading…' : '⬆ Publish to Library'}</button><button class="btn danger" data-act="deleteLocal" data-id="${m.id}">Delete</button></div></div>` : ''}
       <div class="cols"><div class="left">
         ${m.bullets.length ? `<div class="eyebrow">What it does</div><div class="bullets">${m.bullets.map((b) => `<div class="bullet"><i></i><span>${esc(b)}</span></div>`).join('')}</div>` : ''}
@@ -158,31 +208,39 @@
       <div class="group-title">Safety</div><div class="group">
         ${t('safeStart', 'Safe start', 'If the app crashed last time, do not auto-start mods.')}
         ${t('restartOnCrash', 'Restart crashed mods', 'Up to 3 automatic restarts per mod.')}
-        <div class="row"><div class="label">Emergency pause<div class="desc">Press Ctrl+Alt+Shift+P anywhere to stop every mod instantly.</div></div>
+        <div class="row"><div class="label">Emergency pause<div class="desc">${S.info.hotkeyTaken ? 'Ctrl+Alt+Shift+P is taken by another app, so use this button or the tray menu.' : 'Press Ctrl+Alt+Shift+P anywhere to stop every mod instantly.'}</div></div>
           <button class="btn small" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}">${S.paused ? 'Resume all' : 'Pause all'}</button></div>
       </div>
       <div class="group-title">Appearance</div><div class="group">
         <div class="row"><div class="label">Theme</div>${seg(['Dark', 'Light', 'System'], g.theme, 'data-gen="theme" data-kind="seg"')}</div>
       </div>
       <div class="group-title">Updates</div><div class="group">
-        ${t('autoCheck', 'Check automatically', 'Look for app and mod updates in the background.')}
+        ${t('autoCheck', 'Check automatically', 'Look for app and mod updates in the background, every few hours.')}
+        ${t('autoUpdateMods', 'Install mod updates automatically', 'Updates for the mods you use install by themselves. New mods are never added without you.')}
         <div class="row"><div class="label">Updates repository<div class="desc">GitHub owner/name that mods and app updates come from.</div></div><input type="text" style="width:240px" value="${esc(g.updateRepo)}" data-gen="updateRepo" data-kind="text"></div>
         <div class="row"><div class="label">Access token<div class="desc">Needed to publish mods (write access) or if the repository is private.</div></div><input type="password" style="width:240px" value="${esc(g.updateToken)}" placeholder="optional" data-gen="updateToken" data-kind="text"></div>
-        <div class="row"><div class="label">MIKA Mods ${esc(S.info.version || '')}</div>
-          <div style="display:flex;gap:8px"><button class="btn small" data-act="checkMods" ${S.busy.__check ? 'disabled' : ''}>${S.busy.__check ? 'Checking…' : 'Check for mod updates'}</button><button class="btn small" data-act="checkApp">Check for app update</button></div></div>
+        <div class="row"><div class="label">MIKA Mods ${esc(S.info.version || '')}<div class="desc">${esc(lastCheckText())}</div></div>
+          <div style="display:flex;gap:8px"><button class="btn small" data-act="quickUpdate" ${S.busy.__check || S.busy.__all ? 'disabled' : ''}>${S.busy.__check ? 'Checking…' : 'Check for updates'}</button></div></div>
       </div>
       <div class="group-title" id="google">Google account</div>${googleCard()}
       <div class="group-title">Data</div><div class="group">
         <div class="row"><div class="label">Backup<div class="desc">Export or import all mod settings (token is never exported).</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="export">Export</button><button class="btn small" data-act="import">Import</button></div></div>
         <div class="row"><div class="label">Backup folder<div class="desc">${esc(g.backupDir || 'Not set. Pick a folder inside OneDrive or Dropbox to keep your added mods and settings in the cloud.')}</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="pickBackup">Choose</button><button class="btn small" data-act="backupNow" ${g.backupDir ? '' : 'disabled'}>Back up now</button><button class="btn small" data-act="restoreBackup" ${g.backupDir ? '' : 'disabled'}>Restore</button></div></div>
         <div class="row"><div class="label">Mods folder<div class="desc">${esc(S.info.modsDir || '')}</div></div><button class="btn small" data-act="openFolder">Open</button></div>
+        <div class="row"><div class="label">App log<div class="desc">Messages from MIKA Mods itself, useful when something goes wrong.</div></div><button class="btn small" data-act="log" data-id="app">Open</button></div>
       </div>`;
   }
 
+  function lastCheckText() {
+    const c = S.info.lastCheck;
+    if (!c || !c.at) return 'Updates have not been checked yet.';
+    const when = new Date(c.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    return c.ok ? `Last checked ${when}.` : `Last check failed (${when}): ${c.error}`;
+  }
   function updateState() {
     const u = S.appUpdate;
     if (u && (u.state === 'downloaded' || u.state === 'ready')) return { k: 'ready', tip: `Update ${u.version || ''} ready: click to restart and update` };
-    if (S.mods.some((m) => m.update || m.remote)) return { k: 'mods', tip: 'Mod updates available: click to update' };
+    if (realUpdates().length) return { k: 'mods', tip: 'Mod updates available: click to update' };
     if (u && (u.state === 'available' || u.state === 'downloading')) return { k: 'busy', tip: 'Downloading update…' };
     if (S.busy.__all) return { k: 'busy', tip: 'Updating…' };
     if (S.busy.__check || (u && u.state === 'checking')) return { k: 'spin', tip: 'Checking…' };
@@ -193,13 +251,13 @@
     const p = S.gp || {};
     if (!p.signedIn) return '';
     const ini = esc((p.name || p.email || '?').trim().charAt(0).toUpperCase());
-    return `<button class="avatar" data-act="goGoogle" title="${esc(p.name)} · ${esc(p.email)}" aria-label="Google account">${p.picture ? `<img src="${p.picture}" alt="">` : ini}</button>`;
+    return `<button class="avatar" data-act="goGoogle" title="${esc(p.name)} · ${esc(p.email)}" aria-label="Google account">${p.picture ? `<img src="${esc(p.picture)}" alt="">` : ini}</button>`;
   }
   function googleCard() {
     const p = S.gp || {}; const g = S.general;
     if (p.signedIn) {
       const ini = esc((p.name || p.email || '?').trim().charAt(0).toUpperCase());
-      return `<div class="gcard"><div class="gwho"><span class="avatar big">${p.picture ? `<img src="${p.picture}" alt="">` : ini}</span><div><b>${esc(p.name)}</b><small>${esc(p.email)}</small></div><button class="btn small" data-act="gSignOut">Sign out</button></div>
+      return `<div class="gcard"><div class="gwho"><span class="avatar big">${p.picture ? `<img src="${esc(p.picture)}" alt="">` : ini}</span><div><b>${esc(p.name)}</b><small>${esc(p.email)}</small></div><button class="btn small" data-act="gSignOut">Sign out</button></div>
         <div class="row"><div class="label">Drive folder<div class="desc">${p.folder ? esc(p.folder.name) + ' (your mods and settings are stored here)' : 'Choose where your mods are stored in Google Drive.'}</div></div><button class="btn small ${p.folder ? '' : 'primary'}" data-act="gPick">${p.folder ? 'Change' : 'Choose folder'}</button></div>
         <div class="row"><div class="label">Sync to Google Drive<div class="desc">Added mods and settings are copied to that folder after every change.${p.last ? ' Last synced ' + new Date(p.last).toLocaleString() + '.' : ''}</div></div>${toggle(p.sync, 'data-act="gSync"')}</div>
         <div class="row"><div class="label">Manual sync<div class="desc">Back up now, or restore on a new PC.</div></div><div style="display:flex;gap:8px"><button class="btn small" data-act="gUpload">Back up now</button><button class="btn small" data-act="gRestore">Restore</button></div></div></div>`;
@@ -212,7 +270,8 @@
     const st = updateState(); const u = S.appUpdate || {};
     const arrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
     if (st.k === 'ready' || st.k === 'mods') {
-      const tag = st.k === 'ready' ? (u.version ? 'v' + esc(u.version) : 'new') : (S.mods.filter((m) => m.update || m.remote).length + ' mod' + (S.mods.filter((m) => m.update || m.remote).length === 1 ? '' : 's'));
+      const n = realUpdates().length;
+      const tag = st.k === 'ready' ? (u.version ? 'v' + esc(u.version) : 'new') : (n + ' mod' + (n === 1 ? '' : 's'));
       return `<button class="upd-pill ${st.k}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">${arrow}<span>Update</span><b>${tag}</b></button>`;
     }
     if (st.k === 'busy') return `<button class="upd-pill busy" disabled title="${esc(st.tip)}">${arrow}<span>${S.busy.__all ? 'Updating…' : 'Downloading…'}</span></button>`;
@@ -277,37 +336,105 @@ The mod should: `;
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.add) { S.add = null; renderAdd(); } if (e.key === 'Enter' && S.add && S.add.stage === 'pick' && e.target.id === 'addlink') { const v = e.target.value.trim(); if (v) inspect(v); } });
 
-  function render() {
-    const keepScroll = document.querySelector('.main') ? document.querySelector('.main').scrollTop : 0;
-    const focus = document.activeElement && document.activeElement.id === 'q' ? document.activeElement.selectionStart : null;
-    const page = S.page === 'profile' ? pageProfile() : S.page === 'library' ? pageLibrary() : S.page === 'general' ? pageGeneral() : pageMods();
-    const nav = (id, label) => `<button class="${(S.page === id || (S.page === 'profile' && id === 'library')) ? 'active' : ''}" data-act="nav" data-id="${id}">${label}</button>`;
-    const running = installed().filter((m) => m.status === 'running').length;
-    $app.innerHTML = `<div class="shell"><aside class="sidebar">
-      <div class="brand"><span class="wm">MIKA <i>MODS</i></span>${S.info.version ? `<b class="vbadge">${esc(S.info.version)}</b>` : ''}</div>
-      <div class="nav">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</div><div class="spacer"></div>
-      <div class="status-card ${S.paused ? 'paused' : ''}"><span class="dot ${running && !S.paused ? 'live' : 'off'}"></span><span class="stxt">${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</span>
-      <button class="pbtn" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}" title="${S.paused ? 'Resume all mods' : 'Pause all mods'}" aria-label="${S.paused ? 'Resume all mods' : 'Pause all mods'}">${S.paused ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>'}</button></div>
-    </aside><main class="main">${page}</main><div class="topbar"><div class="upd-slot">${updateIcon()}${avatar()}</div></div></div>`;
-    const main = document.querySelector('.main'); if (main) main.scrollTop = keepScroll;
+  // Which field is this? Used to put the cursor (and anything half-typed) back after a redraw.
+  function fieldKey(el) {
+    if (!el || !el.matches || !el.matches('input, textarea')) return null;
+    if (el.id) return '#' + el.id;
+    const d = el.dataset;
+    if (d.snip) { const box = el.closest('.snip'); return `snip|${box ? box.dataset.i : ''}|${d.snip}`; }
+    if (d.set) return `set|${d.mod}|${d.key}`;
+    if (d.gen) return `gen|${d.gen}`;
+    return null;
+  }
+  function findField(key) {
+    for (const el of $app.querySelectorAll('input, textarea')) if (fieldKey(el) === key) return el;
+    return null;
+  }
+  function fitThumbs() {
     document.querySelectorAll('.thumb-wrap, .mini-thumb').forEach((w) => {
       const t = w.querySelector('.thumb'); if (!t) return;
       const k = Math.min(w.clientWidth / 240, w.clientHeight / 150) || 1;
       t.style.transformOrigin = '0 0'; t.style.transform = `scale(${k})`;
       t.style.marginLeft = `${Math.max(0, (w.clientWidth - 240 * k) / 2)}px`;
     });
-    if (focus !== null) { const q = document.getElementById('q'); if (q) { q.focus(); q.setSelectionRange(focus, focus); } }
   }
+  let lastHtml = '';
+  function render() {
+    const page = S.page === 'profile' ? pageProfile() : S.page === 'library' ? pageLibrary() : S.page === 'general' ? pageGeneral() : pageMods();
+    const nav = (id, label) => `<button class="${(S.page === id || (S.page === 'profile' && id === 'library')) ? 'active' : ''}" data-act="nav" data-id="${id}" ${S.page === id ? 'aria-current="page"' : ''}>${label}</button>`;
+    const running = installed().filter((m) => m.status === 'running').length;
+    const html = `<div class="shell"><aside class="sidebar">
+      <div class="brand"><span class="wm">MIKA <i>MODS</i></span>${S.info.version ? `<b class="vbadge">${esc(S.info.version)}</b>` : ''}</div>
+      <nav class="nav" aria-label="Pages">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</nav><div class="spacer"></div>
+      <div class="status-card ${S.paused ? 'paused' : ''}"><span class="dot ${running && !S.paused ? 'live' : 'off'}"></span><span class="stxt">${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</span>
+      <button class="pbtn" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}" title="${S.paused ? 'Resume all mods' : 'Pause all mods'}" aria-label="${S.paused ? 'Resume all mods' : 'Pause all mods'}">${S.paused ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>'}</button></div>
+    </aside><main class="main">${page}</main><div class="topbar"><div class="upd-slot">${updateIcon()}${avatar()}</div></div></div>`;
+    // Nothing changed on screen: leave the page alone (keeps animations, hover and typing undisturbed).
+    if (html === lastHtml) return;
+    lastHtml = html;
+    const oldMain = document.querySelector('.main');
+    const keepScroll = oldMain && oldMain.dataset.page === S.page + '|' + (S.profile || '') ? oldMain.scrollTop : 0;
+    const active = document.activeElement;
+    const key = fieldKey(active);
+    const kept = key ? { key, value: active.value, a: active.selectionStart, b: active.selectionEnd } : null;
+    $app.innerHTML = html;
+    const main = document.querySelector('.main');
+    if (main) { main.dataset.page = S.page + '|' + (S.profile || ''); main.scrollTop = keepScroll; }
+    fitThumbs();
+    if (kept) {
+      const el = findField(kept.key);
+      if (el) { el.value = kept.value; el.focus(); try { el.setSelectionRange(kept.a, kept.b); } catch { /* number fields have no selection */ } }
+    }
+  }
+  window.addEventListener('resize', fitThumbs);
 
   // ---------- events ----------
+  let logFor = null;
+  function closeModal() { $modal.innerHTML = ''; logFor = null; }
   function showLog(id) {
+    logFor = id;
     mm.getLog(id).then((t) => {
-      $modal.innerHTML = `<div class="modal-back" data-act="closeModal"><div class="modal" onclick="event.stopPropagation()"><b>${esc((mod(id) || {}).name)} — log</b><pre>${esc(t)}</pre><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn small" data-act="closeModal">Close</button></div></div></div>`;
+      if (logFor !== id) return;
+      const name = id === 'app' ? 'MIKA Mods' : (mod(id) || {}).name;
+      $modal.innerHTML = `<div class="modal-back" data-act="closeModal"><div class="modal" role="dialog" aria-modal="true" aria-label="Log"><b>${esc(name)} log</b><pre id="logtext" tabindex="0">${esc(t)}</pre><div class="mbtns" style="margin-top:0"><button class="btn small" data-act="copyLog">Copy</button><button class="btn small" data-act="log" data-id="${esc(id)}">Refresh</button><button class="btn small primary" data-act="closeModal">Close</button></div></div></div>`;
+      const pre = document.getElementById('logtext'); if (pre) pre.scrollTop = pre.scrollHeight;
     });
   }
-  function confirmRemove(id) {
-    const m = mod(id);
-    $modal.innerHTML = `<div class="modal-back"><div class="modal"><b>Remove ${esc(m.name)}?</b><p class="hint">The mod stops and its settings are cleared. You can reinstall it from the library.</p><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn small" data-act="closeModal">Cancel</button><button class="btn small danger" data-act="confirmRemove" data-id="${id}">Remove</button></div></div></div>`;
+  // One in-app question box for everything that needs a yes/no (instead of grey system pop-ups).
+  let pendingConfirm = null;
+  function ask(title, text, okLabel, danger) {
+    return new Promise((resolve) => {
+      if (pendingConfirm) pendingConfirm(false);
+      logFor = null;
+      pendingConfirm = (v) => { pendingConfirm = null; $modal.innerHTML = ''; resolve(v); };
+      $modal.innerHTML = `<div class="modal-back" data-act="askNo"><div class="modal small" role="dialog" aria-modal="true" aria-label="${esc(title)}"><b>${esc(title)}</b><p class="hint">${esc(text)}</p><div class="mbtns"><button class="btn small" data-act="askNo">Cancel</button><button class="btn small ${danger ? 'danger' : 'primary'}" data-act="askYes" id="askyes">${esc(okLabel)}</button></div></div></div>`;
+      const b = document.getElementById('askyes'); if (b) b.focus();
+    });
+  }
+  async function setHotkey(modId, key, accel) {
+    const owner = accel ? hotkeyOwner(accel, modId, key) : null;
+    S.rec = null;
+    await mm.setSetting(modId, key, accel);
+    await load();
+    if (owner) toast(`${prettyAccel(accel)} is already used by ${owner}. Only one of them will work.`);
+  }
+
+  const friendly = (msg) => {
+    const m = String(msg || 'unknown error');
+    if (/ERR_INTERNET_DISCONNECTED|ERR_NAME_NOT_RESOLVED|ERR_NETWORK|ENOTFOUND|ETIMEDOUT|ERR_CONNECTION/i.test(m)) return 'no internet connection.';
+    if (/\b404\b/.test(m)) return 'the updates repository was not found. Check it in General settings.';
+    if (/\b40[13]\b/.test(m)) return 'GitHub refused access. Check the access token in General settings.';
+    return m.length > 140 ? m.slice(0, 140) + '…' : m;
+  };
+  async function updateAllMods() {
+    if (S.busy.__all) return;
+    S.busy.__all = true; render();
+    const r = await mm.updateAll();
+    S.busy.__all = false; await load();
+    if (!r.ok) return toast('Update failed: ' + friendly(r.error));
+    const bad = r.failed || [];
+    if (bad.length) return toast(`${r.result.length} updated, ${bad.length} failed (${bad.map((f) => (mod(f.id) || {}).name || f.id).join(', ')}). Open the mod's log for details.`);
+    toast(r.result.length === 1 ? 'Mod updated.' : `${r.result.length} mods updated.`);
   }
 
   document.addEventListener('click', async (e) => {
@@ -341,8 +468,15 @@ The mod should: `;
       case 'gSignOut': { const r = await mm.googleSignOut(); S.gp = r.result || { signedIn: false }; toast('Signed out.'); return render(); }
       case 'gSync': S.gp = await mm.googleSetSync(!S.gp.sync); return render();
       case 'gUpload': { const r = await mm.googleUpload(); S.gp = await mm.googleProfile(); toast(r.ok ? 'Backed up to Google Drive.' : r.error); return render(); }
-      case 'gRestore': { if (!confirm('Restore mods and settings from Google Drive? This replaces your current settings.')) return; const r = await mm.googleRestore(); toast(r.ok ? `Restored ${r.result.mods} mod(s).` : r.error); await load(); return; }
-      case 'updateOne': { S.busy['upd-' + id] = true; render(); const r = await mm.updateMod(id); S.busy['upd-' + id] = false; await load(); toast(r.ok ? 'Mod updated.' : 'Update failed: ' + r.error); return; }
+      case 'gRestore': { if (!(await ask('Restore from Google Drive?', 'Your mods and settings on this PC are replaced by the copy in Google Drive.', 'Restore'))) return; const r = await mm.googleRestore(); toast(r.ok ? `Restored ${r.result.mods} mod(s).` : r.error); await load(); return; }
+      case 'updateOne': { const name = (mod(id) || {}).name || 'Mod'; S.busy['upd-' + id] = true; render(); const r = await mm.updateMod(id); S.busy['upd-' + id] = false; await load(); toast(r.ok ? `${name} updated to ${r.result.version}.` : 'Update failed: ' + friendly(r.error)); return; }
+      case 'recHotkey': S.rec = { mod: el.dataset.mod, key: el.dataset.key }; return render();
+      case 'clearHotkey': return setHotkey(el.dataset.mod, el.dataset.key, '');
+      case 'resetSettings': { const m = mod(id); if (!m || !(await ask(`Reset ${m.name} settings?`, 'Every setting of this mod goes back to its default.', 'Reset'))) return; await mm.resetSettings(id); await load(); toast('Settings reset.'); return; }
+      case 'askYes': if (pendingConfirm) pendingConfirm(true); return;
+      case 'askNo': if (pendingConfirm && (e.target === el)) pendingConfirm(false); return;
+      case 'copyLog': { const pre = document.getElementById('logtext'); try { await navigator.clipboard.writeText(pre ? pre.textContent : ''); toast('Log copied.'); } catch { toast("Couldn't copy the log"); } return; }
+      case 'dismissRecovered': S.hideRecovered = true; return render();
       case 'gPick': return openDrive();
       case 'dNav': S.add.stack = [...S.add.stack, { id, name: el.dataset.name }]; return driveLoad();
       case 'dBack': S.add.stack = S.add.stack.slice(0, -1); return driveLoad();
@@ -367,55 +501,71 @@ The mod should: `;
         const r = await mm.publishMod(id); S.busy['pub-' + id] = false; await load();
         toast(r.ok ? 'Published. It will appear in every Library in a minute.' : r.error); return;
       }
-      case 'deleteLocal': { if (!confirm('Delete this mod from this PC? Published copies are not affected.')) return; const r = await mm.deleteLocal(id); if (!r.ok) toast(r.error); else { S.page = 'library'; await load(); } return; }
+      case 'deleteLocal': { if (!(await ask('Delete this mod?', 'It is removed from this PC. A copy you published to the Library is not affected.', 'Delete', true))) return; const r = await mm.deleteLocal(id); if (!r.ok) toast(r.error); else { S.page = 'library'; await load(); } return; }
       case 'pickBackup': { const p = await mm.pickFolder(); if (p) { S.general = await mm.setGeneral('backupDir', p); toast('Backup folder set.'); render(); } return; }
       case 'backupNow': { const r = await mm.backupNow(); toast(r.ok ? 'Backed up.' : r.error); return; }
-      case 'restoreBackup': { if (!confirm('Restore mods and settings from the backup folder? This replaces your current settings.')) return; const r = await mm.restoreBackup(); toast(r.ok ? `Restored ${r.result.mods} mod(s).` : r.error); await load(); return; }
+      case 'restoreBackup': { if (!(await ask('Restore from the backup folder?', 'Your mods and settings on this PC are replaced by the backup.', 'Restore'))) return; const r = await mm.restoreBackup(); toast(r.ok ? `Restored ${r.result.mods} mod(s).` : r.error); await load(); return; }
       case 'install': return act(id, () => mm.install(id));
       case 'enable': return act(id, () => mm.enable(id));
       case 'disable': return act(id, () => mm.disable(id));
       case 'restart': return act(id, () => mm.restart(id));
-      case 'remove': return confirmRemove(id);
-      case 'confirmRemove': $modal.innerHTML = ''; return act(id, () => mm.remove(id));
+      case 'remove': { const m = mod(id); if (!m || !(await ask(`Remove ${m.name}?`, 'The mod stops and leaves My mods. Its settings are kept, so you can install it again from the Library any time.', 'Remove', true))) return; return act(id, () => mm.remove(id)); }
       case 'log': return showLog(id);
-      case 'closeModal': if (e.target === el || el.classList.contains('btn')) $modal.innerHTML = ''; return;
+      case 'closeModal': if (e.target === el || el.classList.contains('btn')) closeModal(); return;
       case 'pauseAll': await mm.pauseAll(); return load();
       case 'resumeAll': S.info.safeModeNotice = false; await mm.resumeAll(); return load();
       case 'dismissSafe': S.info.safeModeNotice = false; return render();
-            case 'installApp': return mm.installAppUpdate();
+      case 'installApp': return mm.installAppUpdate();
       case 'quickUpdate': {
         const st = updateState();
         if (st.k === 'ready') return mm.installAppUpdate();
-        if (st.k === 'mods') { S.busy.__all = true; render(); const r = await mm.updateAll(); S.busy.__all = false; await load(); toast(r.ok ? 'Mods updated.' : 'Update failed: ' + r.error); return; }
+        if (st.k === 'mods') return updateAllMods();
         if (st.k === 'busy' || st.k === 'spin') return;
         S.busy.__check = true; render();
         const t0 = Date.now();
         const [ar, r] = await Promise.all([mm.checkAppUpdate().catch(() => null), mm.checkUpdates().catch((e) => ({ ok: false, error: String(e) }))]);
         const wait = 800 - (Date.now() - t0); if (wait > 0) await new Promise((res) => setTimeout(res, wait));
         S.busy.__check = false; await load();
-        const hasMods = r && r.ok && Object.keys(r.updates || {}).length;
         const as = ar && ar.state;
-        if (hasMods || as === 'downloading' || as === 'ready' || as === 'available') { render(); return; }
-        if (as === 'error' || (r && !r.ok)) { toast("Couldn't check for updates"); return; }
+        if (realUpdates().length || as === 'downloading' || as === 'ready' || as === 'available') { render(); return; }
+        if (r && !r.ok) { toast("Couldn't check for mod updates: " + friendly(r.error)); return; }
+        if (as === 'error') { toast("Couldn't check for an app update: " + friendly(ar.message)); return; }
         toast("You're up to date");
         return;
       }
-      case 'checkApp': { const r = await mm.checkAppUpdate(); toast(r && r.message ? r.message : 'Checking for app update…'); return; }
-      case 'checkMods': { S.busy.__check = true; render(); const r = await mm.checkUpdates(); S.busy.__check = false; await load(); toast(!r.ok ? 'Update check failed: ' + r.error : Object.keys(r.updates || {}).length ? 'Updates available.' : 'Everything is up to date.'); return; }
-      case 'updateAll': { S.busy.__all = true; render(); const r = await mm.updateAll(); S.busy.__all = false; await load(); if (!r.ok) toast('Update failed: ' + r.error); return; }
+      case 'updateAll': return updateAllMods();
       case 'export': { const ok = await mm.exportSettings(); if (ok) toast('Settings exported.'); return; }
-      case 'import': { const ok = await mm.importSettings(); if (ok) { toast('Settings imported.'); load(); } return; }
+      case 'import': { const r = await mm.importSettings(); if (!r) return; if (r.ok) { toast('Settings imported.'); load(); } else toast(r.error); return; }
       case 'openFolder': return mm.openModsFolder();
     }
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.card')) e.target.click(); });
+  document.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.card')) { e.preventDefault(); e.target.click(); return; }
+    if (e.key !== 'Escape' || S.rec || S.add) return;
+    if (pendingConfirm) return pendingConfirm(false);
+    if ($modal.innerHTML) return closeModal();
+    if (S.menu) { S.menu = false; render(); }
+  });
+  // Recording a hotkey: the next key combination becomes the hotkey.
+  window.addEventListener('keydown', (e) => {
+    if (!S.rec) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') { S.rec = null; return render(); }
+    const accel = accelFromEvent(e);
+    if (accel) setHotkey(S.rec.mod, S.rec.key, accel);
+  }, true);
+  document.addEventListener('mousedown', (e) => { if (S.rec && !e.target.closest('.hkbtn')) { S.rec = null; render(); } });
 
   document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.query = e.target.value; render(); } });
   document.addEventListener('change', async (e) => {
     const t = e.target;
-    if (t.dataset.set === 'number') { await mm.setSetting(t.dataset.mod, t.dataset.key, Number(t.value)); return load(); }
+    if (t.dataset.set === 'number') { await mm.setSetting(t.dataset.mod, t.dataset.key, t.value === '' ? NaN : Number(t.value)); await load(); const m = mod(t.dataset.mod); const el = findField(`set|${t.dataset.mod}|${t.dataset.key}`); if (m && el) el.value = m.values[t.dataset.key]; return; }
     if (t.dataset.set === 'text') { await mm.setSetting(t.dataset.mod, t.dataset.key, t.value); return load(); }
-    if (t.dataset.gen && t.dataset.kind === 'text') { S.general = await mm.setGeneral(t.dataset.gen, t.value.trim()); return; }
+    if (t.dataset.gen && t.dataset.kind === 'text') {
+      const v = t.value.trim();
+      if (t.dataset.gen === 'updateRepo' && !/^[\w.-]+\/[\w.-]+$/.test(v)) { toast('The repository must look like owner/name.'); t.value = S.general.updateRepo || ''; return; }
+      S.general = await mm.setGeneral(t.dataset.gen, v); return;
+    }
     if (t.dataset.snip) {
       const m = mod(S.sel || S.profile); const box = t.closest('.snip'); const i = +box.dataset.i;
       const list = [...(m.values.snippets || [])];
@@ -435,6 +585,7 @@ The mod should: `;
 
   mm.on('changed', () => { mm.googleProfile().then((p) => { S.gp = p; }).catch(() => {}); load(); });
   mm.on('app-update', (s) => { S.appUpdate = s; render(); });
+  mm.on('toast', (msg) => toast(String(msg)));
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyTheme);
   mm.googleProfile().then((p) => { S.gp = p; render(); }).catch(() => {});
   load();
