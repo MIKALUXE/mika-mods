@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-05T22:41:41.781Z",
-  "commit": "702469e3bce520cbb85fd4e0450d777a199de289",
+  "generated": "2026-12-05T23:27:54.302Z",
+  "commit": "dad62fb9b15831c24d595182b1eb9fd88014df01",
   "mods": {
     "capture": {
       "version": "1.1.0",
@@ -39,13 +39,14 @@
       "status": "ready",
       "files": {
         "index.js": "5c79527067971eb3ccc911e059f81d5a28a67c9548e67fedd038e42a604e4075",
-        "mod.json": "cd6f505c7bbb7a4e073547476b6e7ebd39623a275324ba42eab2978940e53c22",
+        "mod.json": "db1772675d8e72edae2131f32af5a31ff0d412e469c25ad87c212dfe0d9550d9",
         "preload.js": "33213a044e4893145f8914f7694021601acfb15c1bf122c78889ad7b5fddd4ea",
         "store.js": "4f95b79f93651104520c25a586f1429e990ff7603ba860b01f307cb2b314ac39",
         "strip.html": "ddc52df0432213e1975938e8fdae73d410d4d84f58d6d842a69d437977228e8c"
       },
       "tag": "Productivity",
       "tagline": "Your clipboard as a row of cards along the bottom of the screen. Hold, tap, let go, and it pastes.",
+      "added": "2026-12-06",
       "changes": "First test version. It keeps its own history, separate from Clipboard history, so you can run both and compare."
     },
     "currency": {
