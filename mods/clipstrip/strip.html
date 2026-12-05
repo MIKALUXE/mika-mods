@@ -1,0 +1,182 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#15181d;color:#e8eaee;font:13px/1.4 'Segoe UI',sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+body{border:1px solid #2f343d;border-radius:16px;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #6fd0ff;outline-offset:1px}
+svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* preview (above the cards, only while open) */
+#pv{flex:1;min-height:0;display:none;border-bottom:1px solid #1d2128;background:#0f1115;border-radius:16px 16px 0 0;overflow:auto;padding:16px;align-items:center;justify-content:center}
+#pv.on{display:flex}
+#pv.text,#pv.files{display:none}#pv.text.on,#pv.files.on{display:block;white-space:pre-wrap;word-break:break-word;line-height:1.5;color:#d6dae1;-webkit-user-select:text;user-select:text}
+#pv img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;box-shadow:0 2px 14px rgba(0,0,0,.5)}
+#pv small{display:block;color:#9aa1ad}
+/* top bar */
+#bar{flex:none;height:46px;display:flex;align-items:center;gap:8px;padding:0 12px 0 14px}
+#q{width:210px;height:30px;background:#0f1115;border:1px solid #22262d;color:#e8eaee;border-radius:8px;padding:0 10px;outline:none;font:inherit;-webkit-user-select:text;user-select:text}
+#q:focus{border-color:#00aaff}
+#tabs{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
+.tab{height:30px;padding:0 12px;border-radius:15px;border:1px solid #2f343d;background:transparent;color:#9aa1ad;display:flex;align-items:center;gap:7px;white-space:nowrap;flex:none}
+.tab:hover{color:#e8eaee}.tab.on{border-color:#00aaff;background:#16293a;color:#e8eaee}
+.tab.drop{border-color:#3ddc97;color:#e8eaee;background:rgba(61,220,151,.12)}
+.tab b{font-weight:600;color:#7fd0ff}.tab i{font-style:normal;font-size:11px;opacity:.7}
+.tab .x{margin-left:2px;border:0;background:transparent;color:#9aa1ad;padding:0 2px;font-size:14px;line-height:1}.tab .x:hover,.tab .x.sure{color:#ff8a8a}
+#newb{height:30px;width:150px;background:#0f1115;border:1px solid #00aaff;color:#e8eaee;border-radius:15px;padding:0 12px;outline:none;font:inherit;-webkit-user-select:text;user-select:text}
+#hint{margin-left:auto;color:#9aa1ad;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+kbd{font:inherit;background:#0f1115;border:1px solid #2a2f38;border-radius:4px;padding:0 4px;color:#c4cad3}
+.ib{width:30px;height:30px;flex:none;border-radius:8px;border:1px solid transparent;background:transparent;color:#9aa1ad;display:grid;place-items:center;padding:0}
+.ib:hover{color:#e8eaee;border-color:#2f343d}
+/* cards */
+#cards{flex:none;height:184px;display:flex;gap:12px;align-items:flex-end;padding:14px 14px 16px;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth}
+#cards::-webkit-scrollbar{height:6px}#cards::-webkit-scrollbar-thumb{background:#2a2f38;border-radius:3px}
+.card{position:relative;width:172px;height:148px;flex:none;border-radius:12px;border:1px solid #2f343d;background:#1a1f27;color:#e8eaee;padding:11px 12px;text-align:left;display:flex;flex-direction:column;gap:5px;overflow:hidden;transition:transform .12s ease,box-shadow .12s ease}
+.card:hover{border-color:#454c58}
+.card.on{border:2px solid #00aaff;padding:10px 11px;background:#16293a;transform:translateY(-8px);box-shadow:0 12px 26px rgba(0,0,0,.5)}
+.card.pic{padding:0;gap:0}.card.pic.on{padding:0}
+.card.pic img{flex:1;min-height:0;width:100%;object-fit:cover;background:#0f1115}
+.card.pic .when{margin:0;padding:6px 11px}
+.tag{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#7fd0ff;display:flex;align-items:center;gap:6px}
+.n{width:20px;height:20px;border-radius:10px;background:#00aaff;color:#04121a;font-size:11px;font-weight:700;display:grid;place-items:center;letter-spacing:0}
+.txt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;word-break:break-word}
+.sw{width:100%;height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.2);flex:none}
+.when{margin-top:auto;font-size:11px;color:#9aa1ad;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.acts{position:absolute;top:6px;right:6px;display:none;gap:4px}.card:hover .acts{display:flex}
+.acts button{width:24px;height:24px;border-radius:6px;border:1px solid #2f343d;background:#15181d;color:#aab0bb;display:grid;place-items:center;padding:0}
+.acts button:hover{color:#fff;border-color:#00aaff}
+.empty{align-self:center;margin:0 auto;color:#9aa1ad;text-align:center;line-height:1.6}.empty b{display:block;color:#e8eaee;font-weight:600}
+#menu{position:fixed;display:none;min-width:190px;background:#1a1f27;border:1px solid #2f343d;border-radius:10px;padding:5px;box-shadow:0 12px 30px rgba(0,0,0,.55);z-index:5}
+#menu.on{display:block}
+#menu button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:7px 10px;border-radius:7px}
+#menu button:hover{background:rgba(0,170,255,.16)}#menu small{display:block;padding:6px 10px 4px;color:#9aa1ad}
+</style></head><body>
+<div id="pv"></div>
+<div id="bar">
+  <input id="q" placeholder="Type to search" autocomplete="off" spellcheck="false" aria-label="Search the clipboard">
+  <div id="tabs"></div>
+  <span id="hint"></span>
+  <button class="ib" id="folder" title="Open the folder where this history is saved" aria-label="Open the history folder"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+  <button class="ib" id="close" title="Close (Esc)" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<div id="cards"></div>
+<div id="menu"></div>
+<script>
+const $=(i)=>document.getElementById(i);
+const C=$('cards'),Q=$('q'),T=$('tabs'),PV=$('pv'),H=$('hint'),M=$('menu');
+const MODS=['Alt','Control','Shift','Meta'];
+let data={items:[],boards:[],queue:{on:false,waiting:0,pasted:0},keys:{open:'',queue:''}},board='',sel=0,hold=false,pv=false,seq=0,adding=false,pendingSave='';
+const I={file:'<svg viewBox="0 0 24 24" style="width:24px;height:24px;color:#7fd0ff"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+ save:'<svg viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4z"/></svg>',del:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+function ago(ts){const s=(Date.now()-ts)/1000;if(s<45)return'just now';if(s<3600)return Math.round(s/60)+' min';if(s<86400)return Math.round(s/3600)+' h';if(s<86400*30)return Math.round(s/86400)+' d';return new Date(ts).toLocaleDateString()}
+function kb(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+
+function hint(){
+  const k=data.keys||{};const key=(k.open||'').split(' + ').pop();
+  if(hold)H.innerHTML='Tap <kbd>'+key+'</kbd> to move right · let go to paste the lit card';
+  else if(board==='queue')H.textContent='Waiting to be pasted, in this order · '+(k.queue||'')+' pastes the next';
+  else if(board)H.innerHTML='<kbd>Enter</kbd> paste · cards here never expire';
+  else H.innerHTML='<kbd>Enter</kbd> paste · <kbd>Shift+Enter</kbd> plain · <kbd>Space</kbd> preview · drag a card onto a board to keep it';
+}
+function tabs(){
+  T.innerHTML='';
+  const mk=(id,label,key,count)=>{const t=el('button','tab'+(board===id?' on':''));t.dataset.board=id;if(key)t.append(el('b',null,key));t.append(label);if(count!=null)t.append(el('i',null,String(count)));
+    t.onclick=()=>{board=id;sel=0;load();Q.focus()};return t};
+  T.append(mk('','History'));
+  if(data.queue.on||data.queue.waiting)T.append(mk('queue','Queue',null,data.queue.waiting));
+  data.boards.forEach((b,i)=>{const t=mk(b.id,b.name,String(i+1),b.count);
+    t.ondragover=e=>{e.preventDefault();t.classList.add('drop')};t.ondragleave=()=>t.classList.remove('drop');
+    t.ondrop=async e=>{e.preventDefault();t.classList.remove('drop');const id=e.dataTransfer.getData('text/plain');if(id){await window.strip.saveTo(id,b.id);load(true)}};
+    if(board===b.id){const x=el('span','x','×');x.setAttribute('role','button');x.title='Delete this board and its cards';
+      x.onclick=async e=>{e.stopPropagation();if(!x.classList.contains('sure')){x.classList.add('sure');x.textContent='Delete?';setTimeout(()=>{x.classList.remove('sure');x.textContent='×'},2500);return}
+        await window.strip.boardDel(b.id);board='';load()};t.append(x)}
+    T.append(t)});
+  if(adding){const inp=document.createElement('input');inp.id='newb';inp.placeholder='Board name';inp.maxLength=30;T.append(inp);setTimeout(()=>inp.focus(),0);
+    inp.onkeydown=async e=>{e.stopPropagation();if(e.key==='Escape'){adding=false;pendingSave='';tabs();Q.focus()}
+      if(e.key==='Enter'&&inp.value.trim()){const id=await window.strip.boardAdd(inp.value);adding=false;if(id&&pendingSave){await window.strip.saveTo(pendingSave,id)}pendingSave='';if(id)board=id;sel=0;load();Q.focus()}};
+    inp.onblur=()=>{if(adding){adding=false;pendingSave='';tabs()}};
+  }else if(data.boards.length<9){const p=el('button','tab','+ New board');p.title='Make a shelf for things you paste again and again';p.onclick=()=>{adding=true;tabs()};T.append(p)}
+}
+function card(it,k){
+  const c=el('button','card'+(k===sel?' on':'')+(it.type==='image'?' pic':''));c.dataset.k=k;c.draggable=!hold&&board!=='queue';
+  const num=board==='queue'?'<span class="n">'+(k+1)+'</span>':'';
+  if(it.type==='image'){const im=document.createElement('img');im.src=it.thumb;im.alt='';im.draggable=false;c.append(im);const w=el('span','when');w.textContent='Image '+it.w+' × '+it.h+' · '+ago(it.ts);c.append(w)}
+  else if(it.type==='files'){c.append(el('span','tag',num+(it.count>1?it.count+' files':'File')));c.append(el('span',null,I.file));const t=el('span','txt');t.textContent=it.names[0]+(it.count>1?' and '+(it.count-1)+' more':'');c.append(t);const w=el('span','when');w.textContent=ago(it.ts);c.append(w)}
+  else{c.append(el('span','tag',num+(it.tag||'Text')+(it.rich?' · formatted':'')));
+    if(it.tag==='color'){const s=el('span','sw');s.style.background=it.text.trim();c.append(s)}
+    const t=el('span','txt');t.textContent=it.text.replace(/\s+/g,' ').trim()||'(blank space)';c.append(t);
+    const w=el('span','when');w.textContent=ago(it.ts)+(it.len>200?' · '+it.len.toLocaleString()+' characters':'');c.append(w)}
+  const a=el('span','acts');
+  const mk=(icon,title,fn)=>{const b=el('span',null,'');const x=document.createElement('button');x.innerHTML=icon;x.title=title;x.setAttribute('aria-label',title);x.tabIndex=-1;x.onclick=e=>{e.stopPropagation();fn(x)};return x};
+  if(!it.board&&board!=='queue')a.append(mk(I.save,'Keep on a board',x=>saveMenu(it.id,x)));
+  a.append(mk(I.del,'Remove (Del)',()=>remove(it.id)));c.append(a);
+  c.onclick=()=>window.strip.pick(it.id,'paste');
+  c.onmousemove=()=>{if(!hold&&sel!==k){sel=k;mark(false)}};
+  c.ondragstart=e=>{e.dataTransfer.setData('text/plain',it.id);e.dataTransfer.effectAllowed='copy'};
+  return c;
+}
+function draw(){
+  tabs();hint();C.innerHTML='';
+  if(!data.items.length){
+    const msg=board==='queue'?'<b>The queue is empty</b>Copy things in order and they line up here.':board?'<b>Nothing on this board yet</b>Drag a card from History onto its name, or use the bookmark on a card.':Q.value?'<b>No matches</b>Try another word.':'<b>Nothing copied yet</b>Copy some text, an image or a file and it shows up here.';
+    C.append(el('div','empty',msg));if(pv)closePv();return}
+  if(sel>=data.items.length)sel=data.items.length-1;
+  data.items.forEach((it,k)=>C.append(card(it,k)));
+  if(pv)showPv();
+}
+function mark(scroll=true){C.querySelectorAll('.card').forEach(e=>e.classList.toggle('on',+e.dataset.k===sel));if(scroll){const e=C.querySelector('.card.on');if(e)e.scrollIntoView({inline:'nearest',block:'nearest'})}if(pv)showPv()}
+async function load(keep){
+  const n=++seq,d=await window.strip.data(Q.value,board);if(n!==seq)return;
+  if(board&&board!=='queue'&&!d.boards.some(b=>b.id===board))board='';
+  if(board==='queue'&&!d.queue.on&&!d.queue.waiting)board='';
+  data=d;if(!keep)sel=0;draw();if(!keep)C.scrollLeft=0;
+}
+async function remove(id){const i=sel;await window.strip.del(id);await load(true);sel=Math.min(i,Math.max(0,data.items.length-1));mark()}
+function closeMenu(){M.classList.remove('on');M.innerHTML=''}
+function saveMenu(id,anchor){
+  M.innerHTML='';M.append(el('small',null,'Keep on a board'));
+  data.boards.forEach(b=>{const x=document.createElement('button');x.textContent=b.name;x.onclick=async()=>{closeMenu();await window.strip.saveTo(id,b.id);load(true)};M.append(x)});
+  if(data.boards.length<9){const x=document.createElement('button');x.textContent='+ New board…';x.onclick=()=>{closeMenu();pendingSave=id;adding=true;tabs()};M.append(x)}
+  M.classList.add('on');const r=anchor.getBoundingClientRect();
+  M.style.left=Math.max(8,Math.min(innerWidth-M.offsetWidth-8,r.left))+'px';M.style.top=Math.max(8,r.top-M.offsetHeight-6)+'px';
+}
+addEventListener('mousedown',e=>{if(M.classList.contains('on')&&!M.contains(e.target))closeMenu()});
+// ---- preview ----
+async function showPv(){
+  const it=data.items[sel];if(!it)return closePv();
+  PV.innerHTML='';PV.className='on'+(it.type==='image'?'':it.type==='files'?' files':' text');PV.scrollTop=0;
+  if(it.type==='image'){const im=document.createElement('img');im.src=it.url;im.alt='';im.draggable=false;PV.append(im)}
+  else if(it.type==='files'){it.paths.forEach(p=>{const i=Math.max(p.lastIndexOf('\\'),p.lastIndexOf('/'));const d=el('div');d.textContent=p.slice(i+1);const f=el('small');f.textContent=p.slice(0,i+1);d.append(f);d.style.padding='5px 0';PV.append(d)})}
+  else{PV.textContent=it.text;if(it.len>it.text.length){const d=await window.strip.detail(it.id);if(d&&pv&&data.items[sel]&&data.items[sel].id===it.id)PV.textContent=d.text}}
+}
+function openPv(){if(!data.items[sel])return;pv=true;window.strip.preview(true);showPv()}
+function closePv(){pv=false;PV.className='';PV.innerHTML='';window.strip.preview(false)}
+function step(d){const n=data.items.length;if(!n)return;sel=Math.min(n-1,Math.max(0,sel+d));mark()}
+// ---- from the app ----
+window.strip.onOpen(d=>{hold=!!(d&&d.hold);Q.value='';board='';sel=0;adding=false;pendingSave='';closeMenu();if(pv){pv=false;PV.className='';PV.innerHTML=''}load();if(!hold)Q.focus()});
+window.strip.onSel(i=>{sel=i;mark()});
+window.strip.onMode(()=>{hold=false;hint();C.querySelectorAll('.card').forEach(c=>{c.draggable=board!=='queue'});Q.focus()});
+// Letting go of Alt / Ctrl / Shift while holding: the app decides whether that pastes.
+addEventListener('keyup',e=>{if(hold&&MODS.includes(e.key))window.strip.released()});
+addEventListener('blur',()=>{if(hold)window.strip.released()});
+Q.oninput=()=>{sel=0;load()};
+$('close').onclick=()=>window.strip.close();
+$('folder').onclick=()=>window.strip.openFolder();
+C.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){C.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+addEventListener('keydown',e=>{
+  if(hold){e.preventDefault();return}
+  if(e.target.id==='newb')return;
+  const it=data.items[sel],ctrl=e.ctrlKey||e.metaKey;
+  if(e.key==='Escape'){if(M.classList.contains('on'))closeMenu();else if(pv)closePv();else if(Q.value){Q.value='';load()}else window.strip.close();e.preventDefault()}
+  else if(e.key==='ArrowRight'&&(Q.selectionStart===Q.value.length||pv)){step(1);e.preventDefault()}
+  else if(e.key==='ArrowLeft'&&(Q.selectionStart===0||!Q.value||pv)){step(-1);e.preventDefault()}
+  else if(e.key==='ArrowDown'||e.key==='Tab'&&!e.shiftKey){step(1);e.preventDefault()}
+  else if(e.key==='ArrowUp'||e.key==='Tab'){step(-1);e.preventDefault()}
+  else if(e.key==='Home'&&!Q.value){sel=0;mark();e.preventDefault()}
+  else if(e.key==='End'&&!Q.value){sel=Math.max(0,data.items.length-1);mark();e.preventDefault()}
+  else if(e.key==='Enter'&&it){window.strip.pick(it.id,ctrl?'copy':e.shiftKey?'plain':'paste');e.preventDefault()}
+  else if(e.key===' '&&it&&(ctrl||!Q.value)){pv?closePv():openPv();e.preventDefault()}
+  else if(e.key==='Delete'&&it&&Q.selectionStart===Q.value.length){remove(it.id);e.preventDefault()}
+  else if(ctrl&&/^[0-9]$/.test(e.key)){const i=+e.key;if(i===0)board='';else if(data.boards[i-1])board=data.boards[i-1].id;else return;sel=0;load();e.preventDefault()}
+});
+load();
+</script></body></html>

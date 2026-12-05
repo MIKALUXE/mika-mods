@@ -92,5 +92,12 @@
     + box(10, 12, 60, 6, '#00aaff', 'border-radius:3px') + box(10, 28, 80, 5, '#34506a', 'border-radius:3px') + box(10, 42, 54, 5, '#34506a', 'border-radius:3px')
     + `<svg style="position:absolute;right:-8px;top:-10px;animation:tick 2s infinite" width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#00aaff"/><path d="M8 6h6l-1 5 2 2H7l2-2z M11 13v4" stroke="#04121a" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg></div>`;
 
+  // Clipboard strip: a window above, a row of cards along the bottom, the lit card moving along.
+  T.clipstrip = box(0, 0, 240, 150, '#161a21') + appWin(40, 10, 160, 62) + line(52, 24, 70, '#3a3f49') + line(52, 38, 110) + line(52, 52, 86)
+    + box(8, 88, 224, 54, '#1d2027', 'border-radius:9px;border:1px solid #343944')
+    + [0, 1, 2, 3, 4].map((i) => box(16 + i * 42, 98, 36, 34, i === 1 ? '#3a4656' : '#262a33', 'border-radius:6px' + (i === 3 ? ';background:linear-gradient(135deg,#2c5a7a,#3f7f6a)' : ''))).join('')
+    + box(16, 98, 36, 34, 'transparent', 'border-radius:6px;border:2px solid #00aaff;animation:stripstep 4s steps(1) infinite')
+    + key(176, 14, 'ALT+`', '#7fd0ff');
+
   window.THUMBS = T;
 })();

@@ -175,9 +175,10 @@ test('mod captures text and images, skips excluded copies, pastes on pick', asyn
   const settings = { hotkey: 'Ctrl+Shift+V', maxItems: 500, persist: true, keepDays: 30, saveImages: true, maxImageMB: 25, maxTextKB: 1, maxStorageMB: 500, skipSensitive: true };
   const timers = [];
   const realSet = global.setTimeout;
+  const realClear = global.clearTimeout;
   global.setTimeout = (fn, ms) => { const h = { fn, ms }; timers.push(h); return h; };
   global.clearTimeout = () => {};
-  t.after(() => { global.setTimeout = realSet; global.clearTimeout = clearTimeout; });
+  t.after(() => { global.setTimeout = realSet; global.clearTimeout = realClear; });
   const st = await mod.start(api, settings);
   const tick = () => { const i = timers.findIndex((x) => x.ms === 600); const [h] = timers.splice(i, 1); h.fn(); };
   assert.ok(shortcuts['Ctrl+Shift+V']);
@@ -228,4 +229,103 @@ test('mod captures text and images, skips excluded copies, pastes on pick', asyn
   await mod.stop();
   assert.equal(Object.keys(shortcuts).length, 0);
   assert.equal(Object.keys(invokes).length, 0);
+});
+
+// ---- Clipboard strip ----
+test('strip boards: cards on a board are copies that never expire, and history ignores them', (t) => {
+  const { HistoryStore: Strip } = require('../mods/clipstrip/store');
+  const now = clock();
+  const dir = tmp(t);
+  const s = new Strip({ dir, now });
+  s.load();
+  const reply = s.addText('Please quote the attached list.');
+  const shot = s.addImage(img('pic'));
+  const b = s.addBoard('  Supplier replies  ');
+  assert.equal(b.name, 'Supplier replies');
+  const kept = s.saveTo(reply.id, b.id);
+  const keptPic = s.saveTo(shot.id, b.id);
+  assert.notEqual(kept.id, reply.id);
+  assert.equal(s.saveTo(reply.id, b.id).id, kept.id, 'saving the same card twice keeps one');
+  assert.ok(fs.existsSync(s.imgPath(keptPic.id)));
+  assert.deepEqual(s.query('', 'all', 60, b.id).items.map((x) => x.id), [kept.id, keptPic.id]);
+  assert.equal(s.query('', 'all', 60, '').total, 2, 'history shows only history');
+  assert.equal(s.addText('Please quote the attached list.').id, reply.id, 'copying it again goes to history, not the board');
+  now.add(90 * 86400000);
+  s.prune({ maxItems: 1, keepDays: 30 });
+  s.clear({ keepPinned: false });
+  assert.equal(s.query('', 'all', 60, '').total, 0);
+  assert.equal(s.query('', 'all', 60, b.id).total, 2, 'board cards survive age limits and Clear');
+  assert.ok(fs.existsSync(s.imgPath(keptPic.id)) && !fs.existsSync(s.imgPath(shot.id)));
+  s.save();
+  const again = new Strip({ dir });
+  again.load();
+  assert.deepEqual(again.boards.map((x) => x.name), ['Supplier replies']);
+  assert.equal(again.query('', 'all', 60, b.id).total, 2);
+  for (let i = 0; i < 12; i++) again.addBoard('Board ' + i);
+  assert.equal(again.boards.length, 9, 'at most nine boards (one per number key)');
+  again.removeBoard(b.id);
+  assert.equal(again.items.length, 0);
+  assert.ok(!fs.existsSync(again.imgPath(keptPic.id)));
+});
+
+test('strip: hold and tap walks the cards, letting go pastes; one tap just opens; the queue pastes in copy order', async (t) => {
+  const dir = tmp(t);
+  const handlers = {}; const invokes = {}; const shortcuts = {}; const sent = [];
+  const clip = { text: '', formats: [], written: [] };
+  class Win { constructor() { this.shown = false; this.focused = false; this.webContents = { send: (c, d) => sent.push([c, d]), executeJavaScript: async () => {} }; }
+    setAlwaysOnTop() {} loadFile() {} loadURL() {} on() {} once() {} setIgnoreMouseEvents() {} isVisible() { return this.shown; } isDestroyed() { return false; }
+    hide() { this.shown = false; this.focused = false; } show() { this.shown = true; } showInactive() { this.shown = true; } focus() { this.focused = true; } setBounds() {} destroy() {} }
+  const electron = {
+    clipboard: { readText: () => clip.text, readHTML: () => '', availableFormats: () => clip.formats, readImage: () => ({ isEmpty: () => true }), readBuffer: () => Buffer.alloc(0),
+      writeText: (x) => { clip.text = x; clip.written.push(x); }, write: (d) => { clip.text = d.text; clip.written.push(d.text); }, writeImage() {} },
+    ipcMain: { on: (c, f) => { handlers[c] = f; }, removeListener: (c) => { delete handlers[c]; }, handle: (c, f) => { invokes[c] = f; }, removeHandler: (c) => { delete invokes[c]; } },
+    globalShortcut: { register: (k, f) => { shortcuts[k] = f; return true; }, unregister: (k) => { delete shortcuts[k]; } },
+    screen: { getCursorScreenPoint: () => ({ x: 0, y: 0 }), getDisplayNearestPoint: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1040 } }) },
+    nativeImage: { createFromPath: () => ({ isEmpty: () => true }) }, shell: { openPath() {} }, BrowserWindow: Win
+  };
+  let altDown = true; let pasted = 0;
+  const api = { electron, dataDir: dir, log() {}, warn() {}, paste: () => { pasted++; },
+    shell: () => ({ run: async (cmd) => (cmd.includes('::Down(') ? (altDown ? '1' : '0') : '') }) };
+  const mod = require('../mods/clipstrip/index.js');
+  assert.deepEqual(mod.modifierKeys('Control+Alt+Q'), [17, 18]);
+  assert.deepEqual(mod.modifierKeys('F9'), []);
+  const st = await mod.start(api, { hotkey: 'Alt+`', queueKey: 'Control+Alt+Q', keepDays: 30, maxItems: 500, encrypt: false });
+  t.after(() => mod.stop());
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(30);
+  assert.equal(st.fastKeys, true);
+  const copy = async (text) => { clip.text = text; await wait(560); };
+  await copy('first'); await copy('second'); await copy('third');
+  assert.deepEqual(st.store.items.map((x) => x.text), ['third', 'second', 'first']);
+
+  // hold Alt, tap three times, let go: the third card is pasted and the strip never took focus
+  shortcuts['Alt+`'](); await wait(100); shortcuts['Alt+`'](); await wait(100); shortcuts['Alt+`'](); await wait(100);
+  assert.equal(st.win.shown, true); assert.equal(st.win.focused, false);
+  assert.deepEqual(sent.filter((x) => x[0] === 'strip:sel').map((x) => x[1]), [1, 2]);
+  altDown = false; await wait(250);
+  assert.equal(clip.written.at(-1), 'first'); assert.equal(pasted, 1); assert.equal(st.win.shown, false);
+  assert.equal(st.store.items[0].text, 'first', 'the pasted card moves to the front');
+
+  // one tap and let go: nothing is pasted, the strip stays open with the keyboard focus
+  altDown = true; shortcuts['Alt+`'](); await wait(60); altDown = false; await wait(200);
+  assert.equal(st.win.shown, true); assert.equal(st.win.focused, true); assert.equal(pasted, 1);
+  assert.ok(sent.some((x) => x[0] === 'strip:mode'));
+  handlers['strip:close']();
+
+  // a key that is held down repeats: repeats are not taps
+  altDown = true; shortcuts['Alt+`'](); for (let i = 0; i < 5; i++) { await wait(30); shortcuts['Alt+`'](); }
+  assert.equal(st.taps, 1);
+  handlers['strip:released'](); handlers['strip:close']();
+
+  // paste queue: start, copy three things, paste them back in the same order
+  const q = shortcuts['Control+Alt+Q'];
+  await q(); assert.equal(st.queue.on, true);
+  await copy('MPN-1'); await copy('500'); await copy('0.42');
+  assert.equal(st.queue.ids.length, 3);
+  await q(); assert.equal(clip.written.at(-1), 'MPN-1');
+  await q(); assert.equal(clip.written.at(-1), '500');
+  await wait(560); assert.equal(st.queue.ids.length, 1, 'its own pastes do not join the queue');
+  await q(); assert.equal(clip.written.at(-1), '0.42');
+  assert.equal(st.queue.on, false); assert.equal(pasted, 4);
+  st.closePill();
 });

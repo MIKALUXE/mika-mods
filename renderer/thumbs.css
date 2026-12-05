@@ -28,3 +28,4 @@
 @keyframes cursorBlink{0%,49%{opacity:1}50%,100%{opacity:0}}
 @keyframes tick{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
 @keyframes cardIn{0%,8%{transform:translateY(-120%);opacity:0}20%,80%{transform:none;opacity:1}92%,100%{transform:translateY(-120%);opacity:0}}
+@keyframes stripstep{0%,100%{transform:translateX(0)}25%{transform:translateX(42px)}50%{transform:translateX(84px)}75%{transform:translateX(126px)}}

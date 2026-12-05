@@ -1,0 +1,36 @@
+{
+  "id": "clipstrip",
+  "name": "Clipboard strip",
+  "version": "0.9.0",
+  "tag": "Productivity",
+  "tagline": "Your clipboard as a row of cards along the bottom of the screen. Hold, tap, let go, and it pastes.",
+  "runs": "Always in background",
+  "hotkey": "Alt + `",
+  "type": "module",
+  "entry": "index.js",
+  "bullets": [
+    "Every copy is a card: pictures look like pictures, files like files, newest on the left",
+    "Hold Alt and tap the key above Tab to walk along the cards, let go to paste",
+    "Paste queue: copy several things in a row, then paste them one by one in the same order",
+    "Boards: named shelves for the things you paste again and again, which never expire"
+  ],
+  "steps": [
+    "Copy things as usual",
+    "Hold Alt and tap ` until the card you want is lit, then let go",
+    "Or tap once to keep the strip open, then type to search or click a card"
+  ],
+  "permissions": [
+    "Reads the clipboard (text, images and file lists) while running",
+    "Saves its own history on this PC, with the text encrypted",
+    "Checks whether the hotkey's Alt, Ctrl or Shift key is still held",
+    "Pastes into the app you are using"
+  ],
+  "changes": "First test version. It keeps its own history, separate from Clipboard history, so you can run both and compare.",
+  "settings": [
+    { "id": "hotkey", "label": "Open hotkey", "desc": "Hold its Alt, Ctrl or Shift and tap the key to move along the cards.", "type": "hotkey", "default": "Alt+`" },
+    { "id": "queueKey", "label": "Paste queue hotkey", "desc": "First press starts a queue. Each later press pastes the next thing you copied.", "type": "hotkey", "default": "Control+Alt+Q" },
+    { "id": "keepDays", "label": "Delete history cards after (days)", "desc": "Cards on a board are never deleted. 0 keeps history until the item limit is reached.", "type": "number", "min": 0, "max": 365, "default": 30 },
+    { "id": "maxItems", "label": "History cards to keep", "type": "number", "min": 20, "max": 5000, "default": 500 },
+    { "id": "encrypt", "label": "Encrypt saved text", "desc": "Only your Windows account can read the saved history. Images are stored as normal picture files.", "type": "toggle", "default": true }
+  ]
+}
