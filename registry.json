@@ -1,128 +1,165 @@
 {
-  "generated": "2026-12-05T21:20:36.135Z",
+  "generated": "2026-12-05T22:15:37.076Z",
+  "commit": "e91165564abf08386c1685369d171aed874cf478",
   "mods": {
     "capture": {
-      "version": "1.0.1",
+      "version": "1.1.0",
       "name": "Capture button",
       "status": "ready",
       "files": {
-        "button.html": "e5b730d663c8f6a020098c8b5a1acbb755785dd7075ae3e47ac6aa1a5694d7e1",
-        "index.js": "ad9774428925ee981fe6f91ebd2e457afe5d0f4eead0235db7ff4855df77e5e6",
-        "mod.json": "b7c483d2f7676b98c026ed91a63893165035d2f4e06ded2282660c27b051f1ef",
+        "button.html": "168895750b1174eee89a19aa91f5160a3b2284f984b47fe6ff364ad4285533f0",
+        "index.js": "17e192b9d9184edb9e5070ac4b4cfd5294d6b52f88de931e35d4419000f1c2b0",
+        "mod.json": "d8492275746e4d3a25df7fdb6006406780cf2ff1a46b765271a18202e92c8c25",
         "overlay.html": "d705b9e2320ebf1576976af0f46a36e984387db8a5a4f7a0eeb9d3ceb03aad7a",
         "picker.html": "21de0f562dad01d1cf52122c5e936fa6954ce8387b59cf964e403f6d4451646b",
-        "preload.js": "e7fd12c7efc4c07d396b1d9a89bccb8f42a5e52a20b9c8adc3ee6d5486d8f7ce"
-      }
+        "preload.js": "ff073d7ae999678cee50c4f4eb22c0090f686018432dcc2a1cdad6745937ca57"
+      },
+      "tag": "Screenshots",
+      "tagline": "A small floating button for screenshots: drag a region, grab a window, or the full screen.",
+      "changes": "Captures the screen your mouse is on (not only the main one), the button no longer blocks clicks around it and never appears in full-screen captures. The default hotkey is now Ctrl + Alt + S, so \"Save as\" works in other apps again."
     },
     "clipboard": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "name": "Clipboard history",
       "status": "ready",
       "files": {
-        "index.js": "63ee04bf681b9dadbc4bd9b2d1c45cd87cb72ffb442eac3393b9529d3b277d9d",
-        "mod.json": "fdea77f26ce0bb18fb40e383666169650f5ac53fdbcd724b08eadc5739b07f2b",
-        "popup.html": "d9f3f1cba48e6bedb5564214863d01d7b16fb47b9f7a0b8ee8a73904d5867dc5",
-        "preload.js": "9333f22ff1349598fe41b9b56a213b4a935db06a72b53cf5887ccf59cc723144",
-        "store.js": "8914bb6a9a5dced280938596e19994ab0b545a4ee0150cedf37ecc8a6bfc0677"
-      }
+        "index.js": "3832f1cbfb5fa86c809df3552ad2e2221b9f743bc9623e3a729aefc2b69d9899",
+        "mod.json": "b99c673f6ca1360df72d2f6f8364f019d2dc1a03db0c743ed7a490e6ae9632dd",
+        "popup.html": "c1a4632d4e720d30518b79ad48c8fb6787abaa8ec6275ee870fc3b8004bf0e81",
+        "preload.js": "55a5ede2a6fe7cc22d5f7360253593ec5d442837863a701cac6e2cad8174578b",
+        "store.js": "c312e1bfd68f1a5c80c529f7815de23b41b0c6b89cf805ef770f8ba27452b908"
+      },
+      "tag": "Productivity",
+      "tagline": "Remembers everything you copy: text with its formatting, images and files. Press a hotkey, search, preview and paste.",
+      "changes": "New look: the window fits its content, with a full-size quick preview (Space) and rows grouped by day. Now keeps formatting and copied files, encrypts the saved text, asks before clearing, and uses less CPU. The default hotkey is now Alt + V, so Ctrl + Shift + V works in other apps again."
     },
     "currency": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Currency converter",
       "status": "ready",
       "files": {
-        "index.js": "eab8e1406c24ad15e0a35f082bc8f8e1d953b9a1d64cc2620514451fe017021b",
-        "mod.json": "5e7f51c3bfb259a316d47eefda6b5e48f8845da0ba5f9dd3d6a90068bef30d15",
-        "popup.html": "55069d1f15c4d3bee3ec7c8ab860ee13aa54f7d668f76284f18129fad03c89a9",
+        "index.js": "2b9f017fff608b9f7fc83d326aff5205e3f5864aaaa107fc6d0408ffd11be418",
+        "mod.json": "1402c6bf9c9d7e6213aea22efe7f36fd1f93bdd3124701795599b56121346f24",
+        "popup.html": "a7020f47806303ee118eb27fe578a8f83fd79a6d3e25861b9d001fed1d6c646d",
         "preload.js": "2d9978bfcdec24c837008510c19a535ddbe42b10ab0683188a98c0e53fef9306"
-      }
+      },
+      "tag": "Money",
+      "tagline": "Convert any amount with live rates, from one hotkey",
+      "changes": "Dirham (AED) now converts, pasted amounts like 1,250.50 are read correctly, and the copied result is always a clean number. The default hotkey is now Ctrl + Alt + X."
     },
     "downloads": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Downloads sorter",
       "status": "ready",
       "files": {
-        "index.js": "810367a8827424a85f338590b8e3238f33f4fc01ac36d162e120c5749847996d",
-        "mod.json": "3b8edb0dabce7311f6f42e627db9033067c5d8d0aee063093e38ea4e4486012a"
-      }
+        "index.js": "7e0961fe371a49c447b23417ad80e7ef515b46f5bfa0bf0b3f3fe0b6c17305e1",
+        "mod.json": "dd2d03937b8851add9b914f5c5d2c5c50c2632ce4d4ed07a8399e3dfc403858e"
+      },
+      "tag": "Files",
+      "tagline": "Sorts new downloads into tidy folders by type",
+      "changes": "No longer fills its log when a file is open in another app, and warns you if the folder is missing."
     },
     "expander": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Text expander",
       "status": "ready",
       "files": {
-        "expander.ps1": "d2b07ad3d42f33136d5b9025d937f119a4d4cbc0ac351948852887b873f0f4ec",
-        "mod.json": "36284e0d73252a2c3f8b53ba3540d62c7f037ec6b104dff5e2b885783624ffaf"
-      }
+        "expander.ps1": "afe346a6e1da56f6fc9501053628f920140ffaa395b885deb05702f3dbf52dce",
+        "mod.json": "6cd11d94d2c212fc89803e5402e60b4ac32a63e8dc65bfe6376c89819f6df189"
+      },
+      "tag": "Typing",
+      "tagline": "Type a short shortcut like ;mail and it turns into your full text, in any app.",
+      "changes": "Shortcuts with capital letters or symbols are detected reliably, a shortcut started in one window no longer fires in another, and snippets no longer fill your clipboard history."
     },
     "focus": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Focus mode",
       "status": "ready",
       "files": {
-        "index.js": "cdacd1c0a9c29be791ae1b0cca954565ed2a9393c61a58f83edd573d66c18e87",
-        "mod.json": "0c6464714d2e261f6bab534b34606ae01d45adf969fad7f85e30d2cfb650e611"
-      }
+        "index.js": "dd7a017dc90b7318db332fe4e00b1c79a593242e9609e6b91bdcb14da8443d09",
+        "mod.json": "b4076ef0a0606897a38d5386fbcb9fb0a8597ecb328c4f448ba14917af2a4b35"
+      },
+      "tag": "Focus",
+      "tagline": "Timer sessions that dim your other screens",
+      "changes": "The timer stays accurate after sleep and can no longer start on a break by mistake. The default hotkey is now Ctrl + Alt + F."
     },
     "launcher": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Command launcher",
       "status": "ready",
       "files": {
-        "index.js": "9f1d6ad9767f9960195c9cd07a968d02dac7d3bfbea204339523cc1cc8012253",
-        "mod.json": "006965f24243c5e0979380a440bc2cba9db1c3f46ed7bf234b9212a7537a12d8",
-        "popup.html": "a98a15c98a00076a4bd36da09fdbe1978836855b9c204f24b738e25e7bde2ce0",
+        "index.js": "7aa727f3cb8ef590944987391e3bdf930760bfd7402f6c3d352eb17d9d2c7692",
+        "mod.json": "227c4ea94f7f504b6b30a69859c326d4f24bf320bc80c4d7dbf5bbdd604b3233",
+        "popup.html": "9a8b8d99b32cd859605d9cbd8ec1c767c26565c581590e4b29036d45e3b04208",
         "preload.js": "eaf233fe1286a451a3a1535258cb1a27232ed847b4497770e77bfcc147b17ffc"
-      }
+      },
+      "tag": "Search",
+      "tagline": "One hotkey to open anything or run any command",
+      "changes": "Shows the real icon of every app, file and folder. Each app is listed once, uninstallers are hidden, and it tells you when its hotkey is taken."
     },
     "layouts": {
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "Window layouts",
       "status": "ready",
       "files": {
-        "index.js": "f66ace58ca7dffe0acfaed97ebeae4171977989e99c149619758d082b4b00bc6",
-        "mod.json": "6249d9107dd16de40e882cf2e0e860c73fa0ec88166cff9ae822b027ebde9d22"
-      }
+        "index.js": "254f13b39db93eec7a2bebf243d7f154814a2a0626e81277ff4b29111b8fbf55",
+        "mod.json": "f533a343994840fe892a9204f185b6416671ddd3ad498b5d487d8cbaa4ae428f"
+      },
+      "tag": "Window",
+      "tagline": "Snap windows to halves, quarters, center or full screen with hotkeys",
+      "changes": "Snaps instantly instead of after a second or two, fills the screen edges with no gaps, and adds quarter layouts (U, I, J, K)."
     },
     "mute": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Mic mute",
       "status": "ready",
       "files": {
-        "index.js": "5f2a091e36ba571aa2fcf5fefb344a0f11ec290b7d0b07f27ba033bf36bb35f6",
-        "mod.json": "f9603ff614f2f4e299e9e0f14c50500afacfe2130a3b1a26728226206ef31bb2"
-      }
+        "index.js": "e0b85b18d27068aae0513dfa8ff9bde784d7a5e5a4988aadfde9d38e0e1b6d97",
+        "mod.json": "cccf7ea8d57bf816014fce9c698e7dced2206792bfa823567bb7c0ae2890f718"
+      },
+      "tag": "Audio",
+      "tagline": "Mute your microphone from anywhere with one key",
+      "changes": "Mutes instantly instead of after a second or two, covers the microphone used by calls and meetings too, and shows whether the speakers are muted or on. The default hotkeys are now Ctrl + Alt + M and Ctrl + Alt + Shift + M."
     },
     "notes": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Quick notes",
       "status": "ready",
       "files": {
-        "index.js": "75fbb5e1744ad77a604c413ced7a7099f6b9ddafcca43ef09ec895d3d74887a0",
-        "mod.json": "354729fcdb85bf0a9246e77a5a095ed20f786c9650252235d53e3b31df83bbdb",
-        "popup.html": "c73d80ba8ca622fef6d88d6dfdc444b3558b0d7111425747c35c218b7fb7d254",
+        "index.js": "8f9f32e95686d29cce83f5ea1014efc1f41015ff1af8c0258cf04d5fcd6f1e8a",
+        "mod.json": "0781978f02f6268d8683f1ca8f6d9920be4ef1a19bf8efc25d893cc1c6774897",
+        "popup.html": "46efccbbc7ad1a19e59fd3a3132e5269f6493e5756cb9e0ecff5e0d3b645b049",
         "preload.js": "28a7d60bd0da7e7e99dec624121b9980abbb24c7e22733c9904a48bde967e4af"
-      }
+      },
+      "tag": "Productivity",
+      "tagline": "A scratchpad one hotkey away, saved as you type",
+      "changes": "The last words you type are always saved, even if you switch notes or close right away. Notes are now included in backups. The default hotkey is now Ctrl + Alt + N."
     },
     "pin": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Pin on top",
       "status": "ready",
       "files": {
-        "index.js": "10d60b5485d35719fceb22c49ab65012d3b76ee0e3abe01b398f1a8e4efb85fa",
-        "mod.json": "625f404eab61b8181848a07355534067af8a112545a4ea1ae0e05de217dd411e"
-      }
+        "index.js": "894a07f2deedea1afb2d6e4871a1827bd59382ce1888acbf3e5ae79bd1e3f1e7",
+        "mod.json": "55caf6494190d6d5533375e06ff3f8efe32b5f559b410233039f7bd69c1400a5"
+      },
+      "tag": "Window",
+      "tagline": "Keep any window above everything else",
+      "changes": "Pins instantly instead of after a second or two, and tells you when its hotkey is taken."
     },
     "shutdown": {
-      "version": "1.0.0",
+      "version": "1.0.1",
       "name": "Power-off timer",
       "status": "ready",
       "files": {
-        "index.js": "6db2f9c5ddba3224eeb2cb3198592d01df1f71aee64681c3bbf20a9e56a762e4",
-        "mod.json": "f02d66816457699cf4f304ddfded6b9631d76aef7c21f1755ed082cf011901b8",
+        "index.js": "984144aab7402f91245cac7dc13796d22ba3e662caf9162a6be76e5637722ccc",
+        "mod.json": "e87218a47e6026d50f7ddc815676b228a8597783c900e00cb0c10d69704798f1",
         "popup.html": "be168d918a024532c1d7360566b00579eb02c9f46f3bff3ca992ecc60674fbba",
         "preload.js": "675461e9bcc047623792a8c14b38b6d2aa340641a7e93fad32e2f61214af307e"
-      }
+      },
+      "tag": "Power",
+      "tagline": "Turn the computer off after 1 hour, 2 hours, or any time you pick",
+      "changes": "The timer now survives an app restart or update, and it will not turn the PC off the moment it wakes from sleep."
     },
     "taskbar": {
       "version": "1.0.0",
@@ -131,7 +168,9 @@
       "files": {
         "mod.json": "e816271cfee34e5812ca0c0f1c12b66b49eafab76a417934b7349fc702116a1d",
         "taskbar.ps1": "f0d45a82f4403e7912984aeadf99806ed9fa5825176875a82ca2e7ed19217f0b"
-      }
+      },
+      "tag": "Desktop",
+      "tagline": "Hides the Windows taskbar and brings it back with a click or the Windows key."
     }
   }
 }
