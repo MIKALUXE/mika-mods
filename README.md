@@ -26,7 +26,7 @@ npm start
 2. Commit and push to `main`. The registry updates itself.
 3. Installs pick it up within a few hours (or press the update button in the top bar).
 
-Optional fields in `mod.json`: `"changes"` (one line shown as "New in x.y.z"), `"minApp"` (the mod is held back until the app is at least that version), `"backup"` (data file names to include in backups, for example `["notes.json"]`).
+Optional fields in `mod.json`: `"added"` (the date the mod was published, for example `"2026-12-06"`: it sorts to the top of the Library and wears a "New" label for three days), `"changes"` (one line shown as "New in x.y.z"), `"minApp"` (the mod is held back until the app is at least that version), `"backup"` (data file names to include in backups, for example `["notes.json"]`).
 
 ## Add a new mod
 Create `mods/<id>/mod.json` plus its code. Two types:
@@ -38,6 +38,7 @@ Settings rows in `mod.json` support `toggle`, `select`, `number`, `text`, `hotke
 What a module mod gets in `api`: `electron`, `dir`, `dataDir`, `log(text)`, `warn(text)` (shown next to "Running", for example when a hotkey is taken), `settings()`, `paste()`, `shell(setupScript)` (a fast PowerShell session: `await shell.run(command)`), `mods`, `appVersion`.
 `warn` and `shell` arrived in app 0.2.0. A mod that should also run on older installs checks for them first (`api.shell ? … : …`).
 Mods with `"status": "soon"` show as "Coming soon" in the library.
+A mod can bring its own Library picture: a `thumb.svg` in its folder (240 × 150, up to 200 KB), so a new mod does not need an app release to have one.
 
 ## Ship an app release
 ```

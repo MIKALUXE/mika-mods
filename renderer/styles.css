@@ -286,3 +286,63 @@ input.search { width: 320px; height: 44px; padding: 0 16px; border-radius: 10px;
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 .perm.strong { color: var(--warn-text); border-color: var(--warn-line); background: var(--warn-bg); }
 #addmod .modal { max-height: calc(100vh - 40px); overflow-y: auto; }
+
+/* ---- Library: a calm header (title left, search and Add mod right), then categories with sort at the end ---- */
+.libhead { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.libhead h1 { margin: 0; font-size: 26px; white-space: nowrap; }
+.libhead .sp { flex: 1; }
+.libhead input.search { flex: 0 1 280px; min-width: 140px; width: 280px; height: 38px; padding: 0 14px; border-radius: 10px; font-size: 13px; }
+.libhead .addbtn { height: 38px; padding: 0 16px; border-radius: 10px; box-shadow: none; }
+.libhead .menu { top: 44px; }
+.tagbar { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; }
+.tagrow { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; }
+.tagrow::-webkit-scrollbar { height: 0; }
+.tagrow button { flex: none; height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid transparent; background: transparent; color: var(--sub); font-size: 12.5px; cursor: pointer; }
+.tagrow button:hover { color: var(--text); background: var(--surface2); }
+.tagrow button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); border-color: var(--accent); font-weight: 600; }
+.sortwrap { position: relative; flex: none; }
+.sortbtn { height: 30px; padding: 0 4px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+.sortbtn b { color: var(--text); font-weight: 600; } .sortbtn i { font-style: normal; opacity: .6; } .sortbtn:hover { color: var(--text); }
+.sortmenu { top: 34px; width: 180px; } .sortmenu small { color: var(--accent-text); font-size: 13px; }
+/* The two rows at the bottom of the sidebar (update, running status) share one shape,
+   so their icons and text line up exactly. */
+.siderow { box-sizing: border-box; width: 100%; height: 40px; padding: 0 6px 0 12px; border-radius: 12px; display: flex; align-items: center; gap: 10px; white-space: nowrap; font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 1; letter-spacing: .01em; }
+.siderow .lead { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+.siderow .stxt { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 600; }
+.sidebar .status-card { padding: 0 6px 0 12px; gap: 10px; }
+.sideupd { margin-bottom: 8px; border: 1px solid var(--border2); background: linear-gradient(180deg, var(--surface2), var(--surface)); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); color: var(--sub); cursor: pointer; }
+.sideupd .stxt { color: inherit; }
+.sideupd:hover { color: var(--text); border-color: var(--accent); }
+.sideupd.go { border-color: var(--accent); background: var(--accent); box-shadow: none; color: var(--on-accent); padding-right: 8px; }
+.sideupd.go:hover { filter: brightness(1.08); color: var(--on-accent); }
+.sideupd.go b { flex: none; font-size: 11px; font-weight: 700; background: rgba(4,18,26,.22); color: var(--on-accent); border-radius: 9px; padding: 4px 7px; }
+.sideupd.busy { cursor: default; } .sideupd.busy:hover { color: var(--sub); border-color: var(--border2); } .sideupd.busy svg { animation: updspin 1s linear infinite; }
+/* The page starts right under the window's top edge; the window buttons sit on the same line
+   as the first row. The top strip still drags the window, except where there is something to click. */
+.topbar { height: 56px; background: transparent; }
+.main { margin-top: 0; padding-top: 30px; }
+.main.tight { padding-top: 9px; }
+.main.tight .libhead { padding-right: 150px; min-height: 38px; }
+.main button, .main input, .main textarea, .main a, .main .card, .main [role="button"], .main .seg, .main .menu { -webkit-app-region: no-drag; }
+.grid { grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 16px; }
+.grid .card { border-radius: 12px; }
+.grid .card-body { padding: 11px 13px 13px; }
+.grid .card-body .top { gap: 8px; min-height: 30px; }
+.grid .card-body .name { font-size: 14.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid .card-body .top .btn.small { height: 30px; padding: 0 12px; flex: none; }
+.grid .card-body .top .chip { flex: none; white-space: nowrap; }
+.grid .card-body .desc { font-size: 12.5px; margin-top: 5px; min-height: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.newtag { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+.nothumb { width: 240px; height: 150px; display: grid; place-items: center; font-size: 54px; font-weight: 700; color: #3a4656; background: #161a21; }
+.topbar { pointer-events: none; } .topbar .upd-slot { pointer-events: auto; }
+/* Search and Add mod go as far right as the window buttons allow (their exact width comes from Windows). */
+.main.tight .libhead { padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 142px)) + 6px); }
+/* An update is waiting: the button is lit, its arrow bobs and it glows softly. */
+.sideupd.go { animation: sidepop .5s cubic-bezier(.2,1.4,.4,1) both, sideglow 2.8s ease-in-out .6s infinite; }
+.sideupd.go svg { animation: updbob 1.6s ease-in-out infinite; }
+@keyframes sidepop { 0% { opacity: 0; transform: translateY(8px) scale(.94); } 100% { opacity: 1; transform: none; } }
+@keyframes sideglow { 0%,100% { box-shadow: 0 0 0 0 rgba(0,170,255,0); } 50% { box-shadow: 0 0 0 4px rgba(0,170,255,.18), 0 4px 18px rgba(0,170,255,.45); } }
+/* The update button's icon and text sit in the middle of the button. */
+.sideupd { justify-content: center; padding: 0 12px; gap: 8px; }
+.sideupd .stxt { flex: 0 1 auto; text-align: center; }
+.sideupd.go { padding: 0 12px; }

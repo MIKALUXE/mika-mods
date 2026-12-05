@@ -80,13 +80,42 @@ class ModManager extends EventEmitter {
     return out;
   }
 
+  // When each mod first showed up in this app. The first time this runs, everything already
+  // here counts as old; anything that appears later is new from that moment.
+  firstSeen(ids) {
+    if (!this.store.set) return {};
+    let seen = this.store.get('seen', null);
+    const baseline = !seen || typeof seen !== 'object';
+    if (baseline) seen = {};
+    let changed = baseline;
+    for (const id of ids) if (seen[id] === undefined) { seen[id] = baseline ? 0 : Date.now(); changed = true; }
+    if (changed) this.store.set('seen', seen);
+    return seen;
+  }
+
+  // A mod can bring its own picture: thumb.svg in its folder (shown when the app has none built in).
+  ownThumb(m) {
+    try {
+      const file = path.join(m.dir, 'thumb.svg');
+      const st = fs.statSync(file);
+      if (!st.isFile() || st.size > 200 * 1024) return '';
+      return 'data:image/svg+xml;base64,' + fs.readFileSync(file).toString('base64');
+    } catch { return ''; }
+  }
+
   list() {
+    const NEW_FOR = 3 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const reg = (this.updater.registry && this.updater.registry.mods) || {};
+    const seen = this.firstSeen([...Object.keys(this.manifests), ...Object.entries(this.updates).filter(([, u]) => u.kind === 'new').map(([id]) => id)]);
+    const addedAt = (id, date) => Math.max(Date.parse(date || '') || 0, seen[id] || 0);
     const remote = Object.entries(this.updates).filter(([id, u]) => u.kind === 'new' && !this.manifests[id]).map(([id, u]) => {
       const r = (this.updater.registry && this.updater.registry.mods && this.updater.registry.mods[id]) || {};
       return {
         id, name: r.name || id, version: u.version, tag: r.tag || 'New', tagline: r.tagline || 'New in the Library. Install to download it.', runs: '', hotkey: '',
         bullets: [], steps: [], permissions: [], schema: [], soon: false, installed: false, enabled: false, status: 'not-installed',
-        warning: '', changes: '', needsApp: '',
+        warning: '', changes: '', needsApp: '', thumb: '',
+        added: addedAt(id, r.added), isNew: now - addedAt(id, r.added) < NEW_FOR,
         values: {}, update: null, remote: true, local: false
       };
     });
@@ -100,7 +129,8 @@ class ModManager extends EventEmitter {
         bullets: m.bullets || [], steps: m.steps || [], permissions: m.permissions || [], schema: m.settings || [],
         soon: m.status === 'soon', installed: !!st.installed, enabled: !!st.enabled, status,
         warning: status === 'running' ? (this.warnings[m.id] || '') : '', changes: m.changes || '',
-        needsApp: this.needsNewerApp(m) ? m.minApp : '',
+        needsApp: this.needsNewerApp(m) ? m.minApp : '', thumb: this.ownThumb(m),
+        added: addedAt(m.id, m.added), isNew: !st.installed && now - addedAt(m.id, m.added) < NEW_FOR,
         values: this.settingsFor(m.id), update: this.updates[m.id] || null,
         local: !!(m.dir && fs.existsSync(path.join(m.dir, '.local'))), remote: false
       };

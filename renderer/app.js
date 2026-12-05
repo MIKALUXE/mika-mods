@@ -8,7 +8,14 @@
     general: {}, info: {}, appUpdate: null, busy: {}, updMsg: '', menu: false, add: null, gp: { signedIn: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const thumb = (id) => `<div class="thumb">${(window.THUMBS && window.THUMBS[id]) || ''}</div>`;
+  // Built-in picture, else the mod's own thumb.svg, else a plain tile with its initial.
+  const thumb = (m) => {
+    const built = m && window.THUMBS && window.THUMBS[m.id];
+    if (built) return `<div class="thumb">${built}</div>`;
+    if (m && m.thumb) return `<div class="thumb"><img src="${esc(m.thumb)}" alt="" style="width:240px;height:150px;object-fit:cover;display:block"></div>`;
+    return `<div class="thumb"><div class="nothumb">${esc(((m && m.name) || '?').trim().charAt(0).toUpperCase())}</div></div>`;
+  };
+  const SORTS = ['Newest', 'A to Z', 'Installed'];
   const STATUS = { running: 'Running', stopped: 'Stopped', failed: 'Stopped with an error. Open the log.', disabled: 'Disabled', paused: 'Paused', 'not-installed': 'Not installed', soon: 'Coming soon' };
 
   // ---------- hotkeys ----------
@@ -125,12 +132,7 @@
     let h = '';
     if (S.info.safeModeNotice) h += `<div class="banner warn"><span>MIKA Mods stopped unexpectedly right after starting, so your mods were paused for safety.</span><button class="btn small primary" data-act="resumeAll">Start mods</button></div>`;
     if (S.paused && !S.info.safeModeNotice) h += `<div class="banner warn"><span>All mods are paused (Ctrl+Alt+Shift+P).</span><button class="btn small" data-act="resumeAll">Resume</button></div>`;
-    const u = S.appUpdate;
-    if (u && (u.state === 'downloaded' || u.state === 'ready')) h += `<div class="banner accent"><span>MIKA Mods ${esc(u.version || '')} is ready to install.</span><button class="btn small primary" data-act="installApp">Restart &amp; update</button></div>`;
-    else if (u && (u.state === 'available' || u.state === 'downloading')) h += `<div class="banner accent"><span>Downloading MIKA Mods ${esc(u.version || '')}…</span></div>`;
     if (S.info.settingsRecovered && !S.hideRecovered) h += `<div class="banner warn"><span>Your settings file was damaged, so MIKA Mods loaded the last good copy. Check that your mods and settings look right.</span><button class="btn small" data-act="dismissRecovered">OK</button></div>`;
-    const ups = realUpdates();
-    if (ups.length) h += `<div class="banner accent"><span>${ups.length} mod update${ups.length > 1 ? 's' : ''} available: ${ups.map((m) => esc(m.name)).join(', ')}</span><button class="btn small primary" data-act="updateAll" ${S.busy.__all ? 'disabled' : ''}>${S.busy.__all ? 'Updating…' : 'Update all'}</button></div>`;
     return h;
   }
 
@@ -141,7 +143,7 @@
     const rows = list.map((m) => `
       <div class="mod-row ${m.id === S.sel ? 'sel' : ''}">
         <button class="pick" data-act="select" data-id="${m.id}">
-          <div class="mini-thumb">${thumb(m.id)}</div>
+          <div class="mini-thumb">${thumb(m)}</div>
           <div style="min-width:0"><div class="t">${esc(m.name)}</div><div class="d">${esc(m.tagline)}</div><div class="s">${statusDot(m)}</div></div>
         </button>
         ${updateChip(m, true)}
@@ -161,19 +163,38 @@
   function pageLibrary() {
     const tags = ['All', ...Array.from(new Set(S.mods.map((m) => m.tag).filter(Boolean)))];
     const q = S.query.toLowerCase();
-    const list = S.mods.filter((m) => (S.filter === 'All' || m.tag === S.filter) && (!q || (m.name + ' ' + m.tagline).toLowerCase().includes(q)));
+    const sort = SORTS.includes(S.general.librarySort) ? S.general.librarySort : 'Newest';
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const order = sort === 'A to Z' ? byName
+      : sort === 'Installed' ? (a, b) => (b.installed - a.installed) || byName(a, b)
+      : (a, b) => ((b.added || 0) - (a.added || 0)) || byName(a, b);
+    const list = S.mods.filter((m) => (S.filter === 'All' || m.tag === S.filter) && (!q || (m.name + ' ' + m.tagline + ' ' + (m.tag || '')).toLowerCase().includes(q)))
+      .sort((a, b) => (a.soon - b.soon) || order(a, b));
+    // The action sits next to the name: Install, or what state the mod is in.
+    const action = (m) => (m.soon ? '<span class="chip muted">Coming soon</span>'
+      : m.local ? '<span class="chip warn">Local only</span>'
+      : m.installed ? '<span class="chip ok">Installed</span>'
+      : `<button class="btn small primary" data-act="install" data-id="${esc(m.id)}" ${S.busy[m.id] ? 'disabled' : ''}>${S.busy[m.id] ? 'Installing…' : 'Install'}</button>`);
     const cards = list.map((m) => `
-      <div class="card" data-act="profile" data-id="${m.id}" role="button" tabindex="0">
-        <div class="thumb-wrap">${thumb(m.id)}</div>
+      <div class="card" data-act="profile" data-id="${esc(m.id)}" role="button" tabindex="0">
+        <div class="thumb-wrap">${thumb(m)}${m.isNew ? '<span class="newtag">New</span>' : ''}</div>
         <div class="card-body">
-          <div class="top"><span class="name">${esc(m.name)}</span>${m.soon ? '<span class="chip muted">Coming soon</span>' : m.local ? '<span class="chip warn">Local only</span>' : m.installed ? '<span class="chip ok">Installed</span>' : `<span class="chip">${esc(m.tag || '')}</span>`}</div>
+          <div class="top"><span class="name">${esc(m.name)}</span>${action(m)}</div>
           <div class="desc">${esc(m.tagline)}</div>
-          <div class="foot">${m.soon || m.installed ? '' : `<button class="btn small primary" data-act="install" data-id="${m.id}">Install</button>`}</div>
         </div>
       </div>`).join('');
     const menu = S.menu ? `<div class="menu" id="addmenu"><button data-act="addFile"><span>Import from file…</span><small>folder or .zip</small></button><button data-act="addLink"><span>From a link</span><small>GitHub</small></button><button data-act="addClaude"><span>Create with Claude</span><small>copies a prompt</small></button></div>` : '';
-    return `<div class="pagehead"><div><h1>Library</h1><div class="sub">${S.mods.length} mods</div></div><div class="addwrap"><button class="addbtn" data-act="toggleMenu" id="addbtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add mod<i>▾</i></button>${menu}</div></div>${banners()}
-      <div class="toolbar"><input class="search" id="q" type="text" placeholder="Search mods" value="${esc(S.query)}">${seg(tags, S.filter, 'data-act="filter"')}</div>
+    const sortMenu = S.sortMenu ? `<div class="menu sortmenu">${SORTS.map((o) => `<button data-act="sort" data-v="${esc(o)}" aria-pressed="${o === sort}"><span>${esc(o === 'Installed' ? 'Installed first' : o === 'Newest' ? 'Newest first' : o)}</span>${o === sort ? '<small>✓</small>' : ''}</button>`).join('')}</div>` : '';
+    return `${banners()}<div class="libhead">
+        <h1>Library</h1>
+        <span class="sp"></span>
+        <input class="search" id="q" type="text" placeholder="Search ${S.mods.length} mods" value="${esc(S.query)}" aria-label="Search mods">
+        <div class="addwrap"><button class="addbtn" data-act="toggleMenu" id="addbtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add mod<i>▾</i></button>${menu}</div>
+      </div>
+      <div class="tagbar">
+        <div class="tagrow">${tags.map((t) => `<button aria-pressed="${t === S.filter}" data-act="filter" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+        <div class="sortwrap"><button class="sortbtn" data-act="toggleSort" aria-haspopup="menu" aria-expanded="${!!S.sortMenu}">Sort: <b>${esc(sort)}</b><i>▾</i></button>${sortMenu}</div>
+      </div>
       <div class="grid">${cards || '<div class="empty">No mods match.</div>'}</div>`;
   }
 
@@ -183,7 +204,7 @@
     const hk = m.schema.find((x) => x.type === 'hotkey');
     const facts = [['Version', m.version], ['Runs', m.runs], ['Hotkey', m.installed && hk ? (prettyAccel(m.values[hk.id]) || 'Not set') : m.hotkey]].filter((f) => f[1]);
     return `${banners()}<button class="back" data-act="nav" data-id="library">← Library</button>
-      <div class="hero"><div class="thumb-wrap">${thumb(m.id)}</div>
+      <div class="hero"><div class="thumb-wrap">${thumb(m)}</div>
         <div class="info"><h1>${esc(m.name)}</h1><div class="tagline">${esc(m.tagline)}</div>
           <div class="btns">${actionButtons(m, true)}${updateChip(m)}</div>
           <div class="facts">${facts.map((f) => `<div><small>${f[0]}</small><span>${esc(f[1])}</span></div>`).join('')}</div></div></div>
@@ -266,17 +287,17 @@
       ${(S.gp && S.gp.builtin) ? '' : `<div class="row"><div class="label">Google client ID<div class="desc">From your Google Cloud project (OAuth client, type Desktop app).</div></div><input type="text" style="width:240px" value="${esc(g.googleClientId)}" placeholder="…apps.googleusercontent.com" data-gen="googleClientId" data-kind="text"></div>
       <div class="row"><div class="label">Google client secret<div class="desc">Stays on this PC.</div></div><input type="password" style="width:240px" value="${esc(g.googleClientSecret)}" data-gen="googleClientSecret" data-kind="text"></div>`}</div>`;
   }
-  function updateIcon() {
+  // One update control for everything (app and mods), in the sidebar above the running status.
+  function updateSide() {
     const st = updateState(); const u = S.appUpdate || {};
-    const arrow = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
-    if (st.k === 'ready' || st.k === 'mods') {
-      const n = realUpdates().length;
-      const tag = st.k === 'ready' ? (u.version ? 'v' + esc(u.version) : 'new') : (n + ' mod' + (n === 1 ? '' : 's'));
-      return `<button class="upd-pill ${st.k}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}">${arrow}<span>Update</span><b>${tag}</b></button>`;
-    }
-    if (st.k === 'busy') return `<button class="upd-pill busy" disabled title="${esc(st.tip)}">${arrow}<span>${S.busy.__all ? 'Updating…' : 'Downloading…'}</span></button>`;
-    const refresh = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
-    return `<button class="upd-ghost ${st.k === 'spin' ? 'spin' : ''}" data-act="quickUpdate" title="${esc(st.tip)}" aria-label="${esc(st.tip)}"><i class="ring"></i><span class="ic">${refresh}</span></button>`;
+    const arrow = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+    const refresh = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
+    const row = (cls, icon, label, extra, attrs) => `<button class="siderow sideupd ${cls}" ${attrs}><span class="lead">${icon}</span><span class="stxt">${label}</span>${extra || ''}</button>`;
+    if (st.k === 'ready') return row('go', arrow, 'Restart to update', u.version ? `<b>${esc(u.version)}</b>` : '', `data-act="quickUpdate" title="${esc(st.tip)}"`);
+    if (st.k === 'mods') { const ups = realUpdates(); return row('go', arrow, `Update ${ups.length} mod${ups.length === 1 ? '' : 's'}`, '', `data-act="quickUpdate" title="${esc(ups.map((m) => m.name + ' ' + m.update.version).join(', '))}"`); }
+    if (st.k === 'busy') return row('busy', refresh, S.busy.__all ? 'Updating…' : 'Downloading update…', '', 'disabled');
+    if (st.k === 'spin') return row('busy', refresh, 'Checking…', '', 'disabled');
+    return row('', refresh, 'Check for updates', '', `data-act="quickUpdate" title="${esc(st.tip)}"`);
   }
 
   const CLAUDE_PROMPT = `Make me a MIKA Mods mod for Windows. A mod is a folder with a mod.json and an entry file.
@@ -334,6 +355,7 @@ The mod should: `;
   });
   document.addEventListener('click', (e) => {
     if (S.menu && !e.target.closest('.addwrap')) { S.menu = false; render(); }
+    if (S.sortMenu && !e.target.closest('.sortwrap')) { S.sortMenu = false; render(); }
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.add) { S.add = null; renderAdd(); } if (e.key === 'Enter' && S.add && S.add.stage === 'pick' && e.target.id === 'addlink') { const v = e.target.value.trim(); if (v) inspect(v); } });
 
@@ -367,9 +389,10 @@ The mod should: `;
     const html = `<div class="shell"><aside class="sidebar">
       <div class="brand"><span class="wm">MIKA <i>MODS</i></span>${S.info.version ? `<b class="vbadge">${esc(S.info.version)}</b>` : ''}</div>
       <nav class="nav" aria-label="Pages">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</nav><div class="spacer"></div>
-      <div class="status-card ${S.paused ? 'paused' : ''}"><span class="dot ${running && !S.paused ? 'live' : 'off'}"></span><span class="stxt">${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</span>
+      ${updateSide()}
+      <div class="siderow status-card ${S.paused ? 'paused' : ''}"><span class="lead"><span class="dot ${running && !S.paused ? 'live' : 'off'}"></span></span><span class="stxt">${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</span>
       <button class="pbtn" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}" title="${S.paused ? 'Resume all mods' : 'Pause all mods'}" aria-label="${S.paused ? 'Resume all mods' : 'Pause all mods'}">${S.paused ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>'}</button></div>
-    </aside><main class="main">${page}</main><div class="topbar"><div class="upd-slot">${updateIcon()}${avatar()}</div></div></div>`;
+    </aside><main class="main ${S.page === 'library' && !banners() ? 'tight' : ''}">${page}</main><div class="topbar"><div class="upd-slot">${avatar()}</div></div></div>`;
     // Nothing changed on screen: leave the page alone (keeps animations, hover and typing undisturbed).
     if (html === lastHtml) return;
     lastHtml = html;
@@ -464,6 +487,8 @@ The mod should: `;
       case 'profile': S.profile = id; S.page = 'profile'; return render();
       case 'select': S.sel = id; return render();
       case 'filter': S.filter = el.dataset.v; return render();
+      case 'toggleSort': S.sortMenu = !S.sortMenu; S.menu = false; return render();
+      case 'sort': S.sortMenu = false; S.general = await mm.setGeneral('librarySort', el.dataset.v); return render();
       case 'goGoogle': S.page = 'general'; render(); setTimeout(() => { const el = document.getElementById('google'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); return;
       case 'gSignIn': { toast('Finish signing in in your browser…'); const r = await mm.googleSignIn(); if (r.ok) { S.gp = r.result; toast('Signed in as ' + r.result.name); render(); if (!r.result.folder) openDrive(); return; } else toast(r.error); return render(); }
       case 'gSignOut': { const r = await mm.googleSignOut(); S.gp = r.result || { signedIn: false }; toast('Signed out.'); return render(); }
@@ -545,7 +570,7 @@ The mod should: `;
     if (e.key !== 'Escape' || S.rec || S.add) return;
     if (pendingConfirm) return pendingConfirm(false);
     if ($modal.innerHTML) return closeModal();
-    if (S.menu) { S.menu = false; render(); }
+    if (S.menu || S.sortMenu) { S.menu = false; S.sortMenu = false; render(); }
   });
   // Recording a hotkey: the next key combination becomes the hotkey.
   window.addEventListener('keydown', (e) => {

@@ -35,8 +35,9 @@ function iconPath(name) { return path.join(__dirname, '..', 'assets', name); }
 function chrome() {
   const t = general().theme;
   const light = t === 'Light' || (t === 'System' && !nativeTheme.shouldUseDarkColors);
-  return light ? { bg: '#f4f5f7', overlay: { color: '#f4f5f7', symbolColor: '#444b57', height: 40 } }
-    : { bg: '#0f1115', overlay: { color: '#0f1115', symbolColor: '#9aa4b2', height: 40 } };
+  // Height 56 lines the window buttons up with the first row of the page (the Library's search and Add mod).
+  return light ? { bg: '#f4f5f7', overlay: { color: '#f4f5f7', symbolColor: '#444b57', height: 56 } }
+    : { bg: '#0f1115', overlay: { color: '#0f1115', symbolColor: '#9aa4b2', height: 56 } };
 }
 function applyChrome() {
   if (!win || win.isDestroyed()) return;
