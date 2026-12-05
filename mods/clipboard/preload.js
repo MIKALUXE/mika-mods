@@ -1,7 +1,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('clip', {
-  pick: (i) => ipcRenderer.send('clip:pick', i),
-  clear: () => ipcRenderer.send('clip:clear'),
+  query: (q, filter) => ipcRenderer.invoke('clip:query', q, filter),
+  detail: (id) => ipcRenderer.invoke('clip:detail', id),
+  pin: (id) => ipcRenderer.invoke('clip:pin', id),
+  del: (id) => ipcRenderer.invoke('clip:delete', id),
+  clear: (all) => ipcRenderer.invoke('clip:clear', !!all),
+  pick: (id, mode) => ipcRenderer.send('clip:pick', id, mode),
   close: () => ipcRenderer.send('clip:close'),
-  onItems: (cb) => ipcRenderer.on('clip:items', (_e, d) => cb(d))
+  onOpen: (cb) => ipcRenderer.on('clip:open', () => cb())
 });
