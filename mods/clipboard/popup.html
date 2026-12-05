@@ -1,25 +1,114 @@
 <!doctype html><html><head><meta charset="utf-8"><style>
-html,body{margin:0;height:100%;background:#15181d;color:#e8eaee;font:13px 'Segoe UI',sans-serif;-webkit-user-select:none;overflow:hidden}
-body{border:1px solid #2f343d;border-radius:12px;display:flex;flex-direction:column;box-sizing:border-box}
-#top{display:flex;gap:8px;padding:10px}
-input{flex:1;background:#0f1115;border:1px solid #22262d;color:#e8eaee;border-radius:8px;padding:8px 10px;outline:none}input:focus{border-color:#00aaff}
-button{border:1px solid #2f343d;background:transparent;color:#aab0bb;border-radius:8px;padding:0 10px;cursor:pointer}
-#list{flex:1;overflow:auto;padding:0 10px 10px}
-.it{padding:8px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
-.it:hover,.it.sel{background:rgba(0,170,255,.18)}.empty{color:#8b919c;padding:18px;text-align:center}
-</style></head><body><div id="top"><input id="q" placeholder="Search clipboard history" autofocus><button id="c">Clear</button></div><div id="list"></div>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#15181d;color:#e8eaee;font:13px 'Segoe UI',sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden}
+body{border:1px solid #2f343d;border-radius:12px;display:flex;flex-direction:column}
+#top{display:flex;gap:8px;padding:10px 10px 6px}
+#q{flex:1;min-width:0;background:#0f1115;border:1px solid #22262d;color:#e8eaee;border-radius:8px;padding:8px 10px;outline:none;font:inherit;-webkit-user-select:text;user-select:text}
+#q:focus{border-color:#00aaff}
+button{font:inherit;border:1px solid #2f343d;background:transparent;color:#aab0bb;border-radius:8px;padding:0 10px;cursor:pointer}
+button:hover{color:#e8eaee;border-color:#454c58}
+#tabs{display:flex;gap:4px;padding:0 10px 8px}
+.tab{height:26px;padding:0 10px;border-radius:13px;border:1px solid transparent;color:#8b919c;display:flex;align-items:center;gap:6px;cursor:pointer}
+.tab:hover{color:#e8eaee}.tab.on{background:rgba(0,170,255,.16);color:#7fd0ff}
+.tab i{font-style:normal;font-size:11px;opacity:.7}
+#list{flex:1;overflow:auto;padding:0 6px 6px 10px}
+#list::-webkit-scrollbar{width:8px}#list::-webkit-scrollbar-thumb{background:#2a2f38;border-radius:4px}
+.it{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;cursor:pointer;margin-bottom:2px;min-height:34px;position:relative}
+.it:hover{background:rgba(255,255,255,.04)}.it.sel{background:rgba(0,170,255,.18)}
+.body{flex:1;min-width:0}
+.txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{color:#6f7682;font-size:11px;margin-top:1px;display:flex;gap:8px;align-items:center}
+.badge{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:#7fd0ff;border:1px solid rgba(0,170,255,.35);border-radius:4px;padding:0 4px}
+.sw{width:12px;height:12px;border-radius:3px;border:1px solid rgba(255,255,255,.25);display:inline-block}
+.thumb{height:46px;max-width:150px;border-radius:6px;border:1px solid #2a2f38;background:#0f1115;object-fit:contain}
+.acts{display:none;gap:4px}.it:hover .acts,.it.sel .acts{display:flex}
+.ic{width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:6px}
+.ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.pinned .ic.pin{color:#ffcc66;border-color:rgba(255,204,102,.4)}
+.pinmark{position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:#ffcc66}
+.empty,.more{color:#8b919c;padding:22px;text-align:center}.more{padding:8px;font-size:11px}
+#pv{height:122px;border-top:1px solid #22262d;margin:0 10px;padding:8px 2px;overflow:hidden;color:#b6bcc6;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text}
+#pv img{max-height:96px;max-width:100%;border-radius:6px;display:block}
+#pv .dim{color:#6f7682}
+#foot{display:flex;gap:12px;padding:6px 12px 9px;color:#6f7682;font-size:11px;border-top:1px solid #1d2128;flex-wrap:wrap}
+kbd{font:inherit;background:#0f1115;border:1px solid #2a2f38;border-radius:4px;padding:0 4px;color:#9aa1ad}
+</style></head><body>
+<div id="top"><input id="q" placeholder="Search clipboard history" autofocus autocomplete="off" spellcheck="false"><button id="c" title="Clear history (pinned items stay). Shift+click clears everything.">Clear</button></div>
+<div id="tabs"></div>
+<div id="list"></div>
+<div id="pv"></div>
+<div id="foot"><span><kbd>Enter</kbd> paste</span><span><kbd>Shift+Enter</kbd> one line</span><span><kbd>Ctrl+Enter</kbd> copy only</span><span><kbd>Ctrl+P</kbd> pin</span><span><kbd>Del</kbd> remove</span></div>
 <script>
-let items=[],sel=0;const L=document.getElementById('list'),Q=document.getElementById('q');
-function draw(){const q=Q.value.toLowerCase();const v=items.map((t,i)=>({t,i})).filter(x=>x.t.toLowerCase().includes(q));
-if(sel>=v.length)sel=Math.max(0,v.length-1);
-L.innerHTML=v.length?'':'<div class="empty">Nothing here yet. Copy some text.</div>';
-v.forEach((x,k)=>{const e=document.createElement('div');e.className='it'+(k===sel?' sel':'');e.textContent=x.t.replace(/\s+/g,' ');e.title=x.t.slice(0,300);e.onclick=()=>window.clip.pick(x.i);L.appendChild(e)});window._v=v}
-window.clip.onItems(a=>{items=a;sel=0;Q.value='';draw();Q.focus()});
-Q.oninput=()=>{sel=0;draw()};
-document.getElementById('c').onclick=()=>window.clip.clear();
-addEventListener('keydown',e=>{const n=(window._v||[]).length;
-if(e.key==='Escape')window.clip.close();
-else if(e.key==='ArrowDown'){sel=Math.min(n-1,sel+1);draw();e.preventDefault()}
-else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);draw();e.preventDefault()}
-else if(e.key==='Enter'&&n)window.clip.pick(window._v[sel].i)});
+const TABS=[['all','All'],['text','Text'],['image','Images'],['link','Links'],['pinned','Pinned']];
+let data={items:[],counts:{},total:0,all:0},filter='all',sel=0,seq=0,pvTimer=0;
+const L=document.getElementById('list'),Q=document.getElementById('q'),PV=document.getElementById('pv'),T=document.getElementById('tabs');
+const PIN='<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 14v7"/></svg>';
+const DEL='<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+function ago(ts){const s=(Date.now()-ts)/1000;if(s<45)return'now';if(s<3600)return Math.round(s/60)+'m';if(s<86400)return Math.round(s/3600)+'h';if(s<86400*30)return Math.round(s/86400)+'d';return new Date(ts).toLocaleDateString()}
+function kb(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
+function el(tag,cls,html){const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e}
+function tabs(){T.innerHTML='';TABS.forEach(([k,n])=>{const t=el('div','tab'+(k===filter?' on':''));t.append(n);const c=el('i',null,String((data.counts||{})[k]||0));t.append(c);t.onclick=()=>{filter=k;load()};T.appendChild(t)})}
+function draw(){
+  tabs();L.innerHTML='';
+  if(!data.items.length){L.append(el('div','empty',data.all?'No matches.':'Nothing here yet. Copy some text or an image.'));preview();return}
+  if(sel>=data.items.length)sel=data.items.length-1;
+  data.items.forEach((it,k)=>{
+    const r=el('div','it'+(k===sel?' sel':'')+(it.pinned?' pinned':''));
+    if(it.pinned)r.append(el('div','pinmark'));
+    const b=el('div','body');
+    if(it.type==='image'){
+      const im=el('img','thumb');im.src=it.thumb;im.draggable=false;b.append(im);
+      const m=el('div','meta');m.append(el('span','badge','Image'),document.createTextNode(it.w+'×'+it.h+' · '+kb(it.size)+' · '+ago(it.ts)));b.append(m);
+    }else{
+      const t=el('div','txt');t.textContent=it.text.replace(/\s+/g,' ').trim()||'(whitespace)';b.append(t);
+      const m=el('div','meta');
+      if(it.tag==='color'){const s=el('span','sw');s.style.background=it.text.trim();m.append(s)}
+      if(it.tag)m.append(el('span','badge',it.tag));
+      m.append(document.createTextNode(ago(it.ts)+(it.len>60?' · '+it.len.toLocaleString()+' chars':'')));b.append(m);
+    }
+    const a=el('div','acts');
+    const p=el('button','ic pin',PIN);p.title='Pin (Ctrl+P)';p.onclick=e=>{e.stopPropagation();act('pin',it.id)};
+    const d=el('button','ic',DEL);d.title='Remove (Del)';d.onclick=e=>{e.stopPropagation();act('del',it.id)};
+    a.append(p,d);r.append(b,a);
+    r.onclick=()=>window.clip.pick(it.id);
+    r.onmouseenter=()=>{if(sel!==k){sel=k;mark()}};
+    L.appendChild(r);
+  });
+  if(data.total>data.items.length)L.append(el('div','more','Showing '+data.items.length+' of '+data.total+'. Search to narrow it down.'));
+  preview();
+}
+function mark(){[...L.querySelectorAll('.it')].forEach((e,k)=>e.classList.toggle('sel',k===sel));preview()}
+function scrollSel(){const e=L.querySelectorAll('.it')[sel];if(e)e.scrollIntoView({block:'nearest'})}
+function preview(){
+  clearTimeout(pvTimer);
+  const it=data.items[sel];
+  if(!it){PV.innerHTML='';return}
+  if(it.type==='image'){PV.innerHTML='';const im=document.createElement('img');im.src=it.url;PV.append(im);return}
+  PV.textContent=it.text.slice(0,300);
+  if(it.len>300)pvTimer=setTimeout(async()=>{const d=await window.clip.detail(it.id);if(d&&data.items[sel]&&data.items[sel].id===it.id){PV.textContent=d.text;if(d.len>d.text.length){const m=el('span','dim','\n… '+(d.len-d.text.length).toLocaleString()+' more characters');PV.append(m)}}},60);
+}
+async function load(keep){
+  const n=++seq,keepId=keep&&data.items[sel]?data.items[sel].id:null;
+  const d=await window.clip.query(Q.value,filter);if(n!==seq)return;
+  data=d;sel=0;
+  if(keepId){const i=d.items.findIndex(x=>x.id===keepId);sel=i>=0?i:0}
+  draw();scrollSel();
+}
+async function act(kind,id){const i=sel;await window.clip[kind](id);await load();sel=Math.min(i,Math.max(0,data.items.length-1));mark();scrollSel()}
+window.clip.onOpen(()=>{Q.value='';filter='all';sel=0;load().then(()=>{L.scrollTop=0});Q.focus()});
+Q.oninput=()=>load();
+document.getElementById('c').onclick=async e=>{await window.clip.clear(e.shiftKey);load()};
+addEventListener('keydown',e=>{
+  const n=data.items.length,it=data.items[sel];
+  if(e.key==='Escape'){if(Q.value){Q.value='';load()}else window.clip.close()}
+  else if(e.key==='ArrowDown'){sel=Math.min(n-1,sel+1);mark();scrollSel();e.preventDefault()}
+  else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);mark();scrollSel();e.preventDefault()}
+  else if(e.key==='PageDown'){sel=Math.min(n-1,sel+8);mark();scrollSel();e.preventDefault()}
+  else if(e.key==='PageUp'){sel=Math.max(0,sel-8);mark();scrollSel();e.preventDefault()}
+  else if(e.key==='Enter'&&it){window.clip.pick(it.id,e.ctrlKey?'copy':e.shiftKey?'line':'paste');e.preventDefault()}
+  else if(e.key==='Tab'){const i=TABS.findIndex(t=>t[0]===filter);filter=TABS[(i+(e.shiftKey?TABS.length-1:1))%TABS.length][0];load();e.preventDefault()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='p'&&it){act('pin',it.id);e.preventDefault()}
+  else if(e.key==='Delete'&&it&&Q.selectionStart===Q.value.length){act('del',it.id);e.preventDefault()}
+});
+load();
 </script></body></html>
