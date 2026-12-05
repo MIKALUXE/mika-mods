@@ -292,11 +292,12 @@
     const st = updateState(); const u = S.appUpdate || {};
     const arrow = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
     const refresh = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>';
-    if (st.k === 'ready') return `<button class="sideupd go" data-act="quickUpdate" title="${esc(st.tip)}">${arrow}<span>Restart to update</span>${u.version ? `<b>${esc(u.version)}</b>` : ''}</button>`;
-    if (st.k === 'mods') { const ups = realUpdates(); return `<button class="sideupd go" data-act="quickUpdate" title="${esc(ups.map((m) => m.name + ' ' + m.update.version).join(', '))}">${arrow}<span>Update ${ups.length} mod${ups.length === 1 ? '' : 's'}</span></button>`; }
-    if (st.k === 'busy') return `<button class="sideupd busy" disabled>${refresh}<span>${S.busy.__all ? 'Updating…' : 'Downloading update…'}</span></button>`;
-    if (st.k === 'spin') return `<button class="sideupd busy" disabled>${refresh}<span>Checking…</span></button>`;
-    return `<button class="sideupd" data-act="quickUpdate" title="${esc(st.tip)}">${refresh}<span>Check for updates</span></button>`;
+    const row = (cls, icon, label, extra, attrs) => `<button class="siderow sideupd ${cls}" ${attrs}><span class="lead">${icon}</span><span class="stxt">${label}</span>${extra || ''}</button>`;
+    if (st.k === 'ready') return row('go', arrow, 'Restart to update', u.version ? `<b>${esc(u.version)}</b>` : '', `data-act="quickUpdate" title="${esc(st.tip)}"`);
+    if (st.k === 'mods') { const ups = realUpdates(); return row('go', arrow, `Update ${ups.length} mod${ups.length === 1 ? '' : 's'}`, '', `data-act="quickUpdate" title="${esc(ups.map((m) => m.name + ' ' + m.update.version).join(', '))}"`); }
+    if (st.k === 'busy') return row('busy', refresh, S.busy.__all ? 'Updating…' : 'Downloading update…', '', 'disabled');
+    if (st.k === 'spin') return row('busy', refresh, 'Checking…', '', 'disabled');
+    return row('', refresh, 'Check for updates', '', `data-act="quickUpdate" title="${esc(st.tip)}"`);
   }
 
   const CLAUDE_PROMPT = `Make me a MIKA Mods mod for Windows. A mod is a folder with a mod.json and an entry file.
@@ -389,9 +390,9 @@ The mod should: `;
       <div class="brand"><span class="wm">MIKA <i>MODS</i></span>${S.info.version ? `<b class="vbadge">${esc(S.info.version)}</b>` : ''}</div>
       <nav class="nav" aria-label="Pages">${nav('mods', 'My mods')}${nav('library', 'Library')}${nav('general', 'General settings')}</nav><div class="spacer"></div>
       ${updateSide()}
-      <div class="status-card ${S.paused ? 'paused' : ''}"><span class="dot ${running && !S.paused ? 'live' : 'off'}"></span><span class="stxt">${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</span>
+      <div class="siderow status-card ${S.paused ? 'paused' : ''}"><span class="lead"><span class="dot ${running && !S.paused ? 'live' : 'off'}"></span></span><span class="stxt">${S.paused ? 'Paused' : `${running} mod${running === 1 ? '' : 's'} running`}</span>
       <button class="pbtn" data-act="${S.paused ? 'resumeAll' : 'pauseAll'}" title="${S.paused ? 'Resume all mods' : 'Pause all mods'}" aria-label="${S.paused ? 'Resume all mods' : 'Pause all mods'}">${S.paused ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>' : '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>'}</button></div>
-    </aside><main class="main">${page}</main><div class="topbar"><div class="upd-slot">${avatar()}</div></div></div>`;
+    </aside><main class="main ${S.page === 'library' && !banners() ? 'tight' : ''}">${page}</main><div class="topbar"><div class="upd-slot">${avatar()}</div></div></div>`;
     // Nothing changed on screen: leave the page alone (keeps animations, hover and typing undisturbed).
     if (html === lastHtml) return;
     lastHtml = html;
