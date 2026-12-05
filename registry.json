@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-29T23:46:08.350Z",
+  "generated": "2026-12-05T21:20:36.135Z",
   "mods": {
     "capture": {
       "version": "1.0.1",
@@ -15,14 +15,15 @@
       }
     },
     "clipboard": {
-      "version": "1.0.0",
+      "version": "2.0.0",
       "name": "Clipboard history",
       "status": "ready",
       "files": {
-        "index.js": "210d672cae619195a73ddf01636904e2fb9d575e22ce653d76290f51ee80a47d",
-        "mod.json": "dd8529c0941ec40ca186f5f08439c799a6f934214fec52747b12b5aff37cf287",
-        "popup.html": "ca7c5d9d9b524e54e19de053821d5ed7f1ac3c2a7e6dffb534b70e38bce71a11",
-        "preload.js": "3a14cea7b4ef16a40984b2d1a5f62b16bd7728bac1c75c6661d8c614985c9fc1"
+        "index.js": "63ee04bf681b9dadbc4bd9b2d1c45cd87cb72ffb442eac3393b9529d3b277d9d",
+        "mod.json": "fdea77f26ce0bb18fb40e383666169650f5ac53fdbcd724b08eadc5739b07f2b",
+        "popup.html": "d9f3f1cba48e6bedb5564214863d01d7b16fb47b9f7a0b8ee8a73904d5867dc5",
+        "preload.js": "9333f22ff1349598fe41b9b56a213b4a935db06a72b53cf5887ccf59cc723144",
+        "store.js": "8914bb6a9a5dced280938596e19994ab0b545a4ee0150cedf37ecc8a6bfc0677"
       }
     },
     "currency": {
