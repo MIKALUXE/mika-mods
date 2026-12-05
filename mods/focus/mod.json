@@ -1,11 +1,11 @@
 {
   "id": "focus",
   "name": "Focus mode",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Focus",
   "tagline": "Timer sessions that dim your other screens",
   "runs": "Starts when you press the hotkey",
-  "hotkey": "Alt + F",
+  "hotkey": "Ctrl + Alt + F",
   "type": "module",
   "entry": "index.js",
   "bullets": [
@@ -14,9 +14,9 @@
     "A notification tells you when to rest"
   ],
   "steps": [
-    "Press Alt + F to start",
+    "Press Ctrl + Alt + F to start",
     "Work until the timer ends",
-    "Press Alt + F again to stop"
+    "Press Ctrl + Alt + F again to stop"
   ],
   "permissions": [
     "Draws a dark layer over other monitors"
@@ -25,8 +25,8 @@
     {
       "id": "hotkey",
       "label": "Hotkey",
-      "type": "text",
-      "default": "Alt+F"
+      "type": "hotkey",
+      "default": "Control+Alt+F"
     },
     {
       "id": "focusMin",
@@ -50,5 +50,6 @@
       "type": "toggle",
       "default": true
     }
-  ]
+  ],
+  "changes": "The timer stays accurate after sleep and can no longer start on a break by mistake. The default hotkey is now Ctrl + Alt + F."
 }

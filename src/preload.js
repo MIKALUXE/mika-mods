@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('mm', {
   disable: (id) => invoke('mods:disable', id),
   restart: (id) => invoke('mods:restart', id),
   setSetting: (id, key, value) => invoke('mods:setSetting', id, key, value),
+  resetSettings: (id) => invoke('mods:resetSettings', id),
   getLog: (id) => invoke('mods:log', id),
   openModFolder: (id) => invoke('mods:openFolder', id),
   checkUpdates: () => invoke('mods:checkUpdates'),
@@ -43,7 +44,7 @@ contextBridge.exposeInMainWorld('mm', {
   checkAppUpdate: () => invoke('app:checkUpdate'),
   installAppUpdate: () => invoke('app:installUpdate'),
   on: (channel, cb) => {
-    const allowed = ['changed', 'app-update'];
+    const allowed = ['changed', 'app-update', 'toast'];
     if (!allowed.includes(channel)) return;
     ipcRenderer.on(channel, (_e, data) => cb(data));
   }

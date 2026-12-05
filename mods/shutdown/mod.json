@@ -1,7 +1,7 @@
 {
   "id": "shutdown",
   "name": "Power-off timer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Power",
   "tagline": "Turn the computer off after 1 hour, 2 hours, or any time you pick",
   "runs": "Starts when you press the hotkey",
@@ -25,8 +25,9 @@
     {
       "id": "hotkey",
       "label": "Hotkey",
-      "type": "text",
+      "type": "hotkey",
       "default": "Control+Alt+P"
     }
-  ]
+  ],
+  "changes": "The timer now survives an app restart or update, and it will not turn the PC off the moment it wakes from sleep."
 }

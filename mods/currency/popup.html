@@ -7,9 +7,15 @@
 <script>
 const C=['USD','EUR','ILS','GBP','CNY','JPY','CAD','AUD','CHF','TRY','AED'];const F=document.getElementById('f'),T=document.getElementById('t'),A=document.getElementById('a'),O=document.getElementById('o'),N=document.getElementById('n');
 for(const s of [F,T])C.forEach(c=>{const o=document.createElement('option');o.textContent=c;s.appendChild(o)});
-let res='';async function calc(){const v=parseFloat(A.value.replace(',','.'));if(!(v>=0)){O.textContent='…';return}const r=await window.cur.rate(F.value,T.value);if(!r.ok){O.textContent='No rate';N.textContent='Could not reach the rates service.';return}
-res=(v*r.rate).toLocaleString(undefined,{maximumFractionDigits:2});O.textContent=res+' '+T.value;N.textContent='1 '+F.value+' = '+r.rate.toFixed(4)+' '+T.value+(r.stale?' (saved rate, offline)':'')}
+let res='',raw='';
+// "1,250.50", "1.250,50", "1 250" and "12,5" are all understood.
+function num(t){t=t.replace(/[\s\u00a0']/g,'');const c=t.lastIndexOf(','),d=t.lastIndexOf('.');
+if(c>=0&&d>=0)t=c>d?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'');
+else if(c>=0)t=(t.split(',').length>2||/,\d{3}$/.test(t)&&t.length>4)?t.replace(/,/g,''):t.replace(',','.');
+return parseFloat(t)}
+let turn=0;async function calc(){const my=++turn;const v=num(A.value);if(!(v>=0)){res='';O.textContent='…';return}const r=await window.cur.rate(F.value,T.value);if(my!==turn)return;if(!r.ok){res='';O.textContent='No rate';N.textContent='Could not reach the rates service. Check your internet connection.';return}
+raw=(v*r.rate).toFixed(2);res=(v*r.rate).toLocaleString(undefined,{maximumFractionDigits:2});O.textContent=res+' '+T.value;N.textContent='1 '+F.value+' = '+r.rate.toFixed(4)+' '+T.value+(r.stale?' (saved rate, offline)':'')}
 A.oninput=calc;F.onchange=calc;T.onchange=calc;document.getElementById('s').onclick=()=>{const x=F.value;F.value=T.value;T.value=x;calc()};
 window.cur.onOpen(async()=>{const d=await window.cur.defaults();F.value=d.from;T.value=d.to;A.focus();A.select();calc()});
-addEventListener('keydown',e=>{if(e.key==='Escape')window.cur.close();else if(e.key==='Enter'&&res){window.cur.copy(res.replace(/,/g,''));N.textContent='Copied';setTimeout(()=>window.cur.close(),400)}});
+addEventListener('keydown',e=>{if(e.key==='Escape')window.cur.close();else if(e.key==='Enter'&&res){window.cur.copy(raw);N.textContent='Copied';setTimeout(()=>window.cur.close(),400)}});
 </script></body></html>

@@ -1,7 +1,7 @@
 {
   "id": "launcher",
   "name": "Command launcher",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Search",
   "tagline": "One hotkey to open anything or run any command",
   "runs": "On demand",
@@ -9,7 +9,7 @@
   "type": "module",
   "entry": "index.js",
   "bullets": [
-    "Opens apps, folders and files as you type",
+    "Opens apps, folders and files as you type, each with its own icon",
     "Turns your other mods on or off from the same box",
     "Remembers what you open most"
   ],
@@ -26,7 +26,7 @@
     {
       "id": "hotkey",
       "label": "Hotkey",
-      "type": "text",
+      "type": "hotkey",
       "default": "Alt+Space"
     },
     {
@@ -36,5 +36,6 @@
       "type": "text",
       "default": ""
     }
-  ]
+  ],
+  "changes": "Shows the real icon of every app, file and folder. Each app is listed once, uninstallers are hidden, and it tells you when its hotkey is taken."
 }

@@ -13,6 +13,9 @@ body.left{justify-content:flex-start}
 <script>
 const bar = document.getElementById('bar');
 const trigger = document.getElementById('main');
+// Only the button takes the mouse; the rest of this (invisible) window lets clicks through.
+bar.addEventListener('mouseenter', () => window.cap.hover(true));
+bar.addEventListener('mouseleave', () => window.cap.hover(false));
 trigger.addEventListener('click', () => {
   const { left, bottom } = bar.getBoundingClientRect();
   trigger.setAttribute('aria-expanded', 'true');
@@ -20,7 +23,7 @@ trigger.addEventListener('click', () => {
 });
 window.cap.onMenuClosed(() => {
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.focus();
+  window.cap.hover(bar.matches(':hover'));
 });
 window.cap.onInit(({ left }) => document.body.classList.toggle('left', left));
 window.cap.onToast((message) => {

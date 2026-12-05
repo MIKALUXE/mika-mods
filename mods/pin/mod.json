@@ -1,7 +1,7 @@
 {
   "id": "pin",
   "name": "Pin on top",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Window",
   "tagline": "Keep any window above everything else",
   "runs": "Always in background",
@@ -25,8 +25,9 @@
     {
       "id": "hotkey",
       "label": "Hotkey",
-      "type": "text",
+      "type": "hotkey",
       "default": "Control+Alt+T"
     }
-  ]
+  ],
+  "changes": "Pins instantly instead of after a second or two, and tells you when its hotkey is taken."
 }

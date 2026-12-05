@@ -140,6 +140,11 @@ class Google {
     const g = { ...(data.general || {}) };
     for (const k of ['updateToken', 'googleClientId', 'googleClientSecret', 'backupDir']) delete g[k];
     data.general = g; delete data.runtime; delete data.google;
+    // Data that mods ask to keep safe (for example your notes)
+    const modData = {};
+    for (const f of (this.mgr.backupFiles ? this.mgr.backupFiles() : [])) {
+      (modData[f.id] = modData[f.id] || {})[f.name] = fs.readFileSync(f.file).toString('base64');
+    }
     const mods = {};
     for (const e of fs.readdirSync(this.mgr.userDir, { withFileTypes: true })) {
       if (!e.isDirectory() || e.name.startsWith('.')) continue;
@@ -148,7 +153,7 @@ class Google {
       mods[e.name] = {};
       for (const f of walk(dir)) if (f !== '.local') mods[e.name][f] = fs.readFileSync(path.join(dir, f)).toString('base64');
     }
-    return { settings: data, mods };
+    return { settings: data, mods, modData };
   }
 
   // settings.json + one <id>.mod.json per mod you added, inside the Drive folder you chose.
@@ -157,6 +162,7 @@ class Google {
     const b = this.bundle();
     const files = { 'settings.json': JSON.stringify(b.settings, null, 2) };
     for (const [id, f] of Object.entries(b.mods)) files[`${id}.mod.json`] = JSON.stringify({ id, files: f });
+    if (Object.keys(b.modData).length) files['mod-data.json'] = JSON.stringify(b.modData);
     const hash = crypto.createHash('sha256').update(JSON.stringify(files)).digest('hex');
     const a0 = this.acct();
     if (a0.hash === hash && a0.hashFolder === folder) return { mods: Object.keys(b.mods).length, unchanged: true };
@@ -181,12 +187,25 @@ class Google {
       const dir = path.join(this.mgr.userDir, id);
       fs.rmSync(dir, { recursive: true, force: true });
       for (const [rel, content] of Object.entries(files || {})) {
-        if (rel.split('/').some((p) => p === '..' || p === '' || p.includes('\\') || p.includes(':'))) continue;
+        if (rel.split('/').some((p) => p === '..' || p === '.' || p === '' || /[<>:"\\|?*]/.test(p))) continue;
         const dest = path.join(dir, rel);
         fs.mkdirSync(path.dirname(dest), { recursive: true });
         fs.writeFileSync(dest, Buffer.from(content, 'base64'));
       }
       fs.writeFileSync(path.join(dir, '.local'), 'restored from Google Drive\n'); n++;
+    }
+    const df = list.find((f) => f.name === 'mod-data.json');
+    if (df) {
+      const all = await read(df);
+      for (const [id, entries] of Object.entries(all || {})) {
+        if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(id) || !entries || typeof entries !== 'object') continue;
+        for (const [name, content] of Object.entries(entries)) {
+          if (!/^[\w][\w.-]{0,60}$/.test(name) || typeof content !== 'string') continue;
+          const dest = path.join(this.mgr.dataDir, id, name);
+          fs.mkdirSync(path.dirname(dest), { recursive: true });
+          fs.writeFileSync(dest, Buffer.from(content, 'base64'));
+        }
+      }
     }
     return { mods: n, settings: sf ? await read(sf) : null };
   }

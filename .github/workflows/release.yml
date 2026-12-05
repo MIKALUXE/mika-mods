@@ -25,10 +25,27 @@ jobs:
           GSECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
         run: |
           node -e "require('fs').writeFileSync('src/google-client.json', JSON.stringify({id: process.env.GID || '', secret: process.env.GSECRET || ''}))"
+      # Code signing is used automatically once the repository has these two secrets
+      # (a code-signing certificate as base64 .pfx, and its password). Without them the build is unsigned.
+      - name: Use the code-signing certificate if one is configured
+        shell: bash
+        env:
+          LINK: ${{ secrets.WIN_CSC_LINK }}
+          PASS: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          if [ -n "$LINK" ]; then
+            echo "CSC_LINK=$LINK" >> "$GITHUB_ENV"
+            echo "CSC_KEY_PASSWORD=$PASS" >> "$GITHUB_ENV"
+            echo "Signing enabled"
+          else
+            echo "No certificate configured: the installer will be unsigned"
+          fi
       - run: npx electron-builder --win --publish never
       - name: Attach installer to the release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
-        run: gh release upload "$TAG" dist/*.exe dist/*.blockmap dist/latest.yml --clobber
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
+          gh release upload "$TAG" dist/*.exe dist/*.blockmap dist/latest.yml --clobber

@@ -23,6 +23,7 @@ public static class Expander {
   [DllImport("user32.dll")] static extern IntPtr CallNextHookEx(IntPtr h, int code, IntPtr w, IntPtr l);
   [DllImport("kernel32.dll")] static extern IntPtr GetModuleHandle(string n);
   [DllImport("user32.dll")] static extern short GetKeyState(int vk);
+  [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vk);
   [DllImport("user32.dll")] static extern bool GetKeyboardState(byte[] s);
   [DllImport("user32.dll")] static extern IntPtr GetKeyboardLayout(uint t);
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
@@ -35,6 +36,7 @@ public static class Expander {
   static StringBuilder buf = new StringBuilder();
   static int maxLen = 0;
   static volatile bool busy = false;
+  static IntPtr lastWindow = IntPtr.Zero;
 
   public static void Add(string key, string text) { if (!string.IsNullOrEmpty(key)) { map[key] = text ?? ""; if (key.Length > maxLen) maxLen = key.Length; } }
   public static int Count { get { return map.Count; } }
@@ -59,16 +61,21 @@ public static class Expander {
   static void Handle(KBD k) {
     uint vk = k.vk;
     if (vk == 0x10 || vk == 0xA0 || vk == 0xA1 || vk == 0x14) return;           // shift, caps
-    bool ctrl = (GetKeyState(0x11) & 0x8000) != 0, alt = (GetKeyState(0x12) & 0x8000) != 0;
+    // GetAsyncKeyState gives the real state of the keys right now (GetKeyState can lag inside a hook).
+    bool ctrl = (GetAsyncKeyState(0x11) & 0x8000) != 0, alt = (GetAsyncKeyState(0x12) & 0x8000) != 0, shift = (GetAsyncKeyState(0x10) & 0x8000) != 0;
     if (ctrl || alt) { buf.Length = 0; return; }
+    // Typing continues in another window: what was typed before does not count.
+    IntPtr fg = GetForegroundWindow();
+    if (fg != lastWindow) { lastWindow = fg; buf.Length = 0; }
     if (vk == 0x08) { if (buf.Length > 0) buf.Length--; return; }                // backspace
     byte[] ks = new byte[256];
     if (!GetKeyboardState(ks)) return;
-    if ((GetKeyState(0x10) & 0x8000) != 0) ks[0x10] = 0x80;
+    ks[0x10] = (byte)(shift ? 0x80 : 0);
     if ((GetKeyState(0x14) & 1) != 0) ks[0x14] = 1;
-    uint pid; uint tid = GetWindowThreadProcessId(GetForegroundWindow(), out pid);
+    uint pid; uint tid = GetWindowThreadProcessId(fg, out pid);
     StringBuilder sb = new StringBuilder(8);
-    int n = ToUnicodeEx(vk, k.scan, ks, sb, sb.Capacity, 0, GetKeyboardLayout(tid));
+    // Flag 4: only look the key up, do not disturb accent ("dead") keys the user is in the middle of typing.
+    int n = ToUnicodeEx(vk, k.scan, ks, sb, sb.Capacity, 4, GetKeyboardLayout(tid));
     if (n < 1 || char.IsControl(sb[0])) { buf.Length = 0; return; }
     buf.Append(sb.ToString(0, 1));
     if (buf.Length > maxLen + 4) buf.Remove(0, buf.Length - maxLen);
@@ -98,7 +105,12 @@ public static class Expander {
       Thread.Sleep(30);
       IDataObject old = null;
       try { old = Clipboard.GetDataObject(); } catch { }
-      for (int a = 0; a < 5; a++) { try { Clipboard.SetText(text); break; } catch { Thread.Sleep(30); } }
+      // Marked so clipboard history tools (Windows' own and MIKA Mods') do not record every snippet.
+      DataObject data = new DataObject();
+      data.SetData(DataFormats.UnicodeText, true, text);
+      data.SetData("ExcludeClipboardContentFromMonitorProcessing", false, new System.IO.MemoryStream(new byte[] { 1, 0, 0, 0 }));
+      data.SetData("CanIncludeInClipboardHistory", false, new System.IO.MemoryStream(new byte[] { 0, 0, 0, 0 }));
+      for (int a = 0; a < 5; a++) { try { Clipboard.SetDataObject(data, true); break; } catch { Thread.Sleep(30); } }
       Thread.Sleep(30);
       Key(0x11, false); Key(0x56, false); Key(0x56, true); Key(0x11, true);
       Thread.Sleep(250);

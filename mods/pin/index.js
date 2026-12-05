@@ -21,28 +21,41 @@ function toast(api, text) {
   w.once('ready-to-show', () => { w.showInactive(); setTimeout(() => { if (!w.isDestroyed()) w.destroy(); }, 1400); });
 }
 
-const SCRIPT = `Add-Type @"
+const CLASS = 'MikaPin1';
+const INIT = `Add-Type @"
 using System; using System.Runtime.InteropServices;
-public class P {
+public class ${CLASS} {
  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr a, int x, int y, int w, int hh, uint f);
+ public static string Toggle() {
+  IntPtr h = GetForegroundWindow();
+  if (h == IntPtr.Zero) return "none";
+  bool top = (GetWindowLong(h, -20) & 0x8) != 0;
+  SetWindowPos(h, new IntPtr(top ? -2 : -1), 0, 0, 0, 0, 0x0013);
+  return top ? "unpinned" : "pinned";
+ }
 }
-"@
-$h = [P]::GetForegroundWindow()
-$top = ([P]::GetWindowLong($h, -20) -band 0x8) -ne 0
-if ($top) { [P]::SetWindowPos($h, [IntPtr]::new(-2), 0,0,0,0, 0x0003) | Out-Null; 'unpinned' }
-else { [P]::SetWindowPos($h, [IntPtr]::new(-1), 0,0,0,0, 0x0003) | Out-Null; 'pinned' }`;
+"@`;
+const CMD = `[${CLASS}]::Toggle()`;
 
 exports.start = async (api, settings) => {
   const { globalShortcut } = api.electron;
+  const warn = (m) => (api.warn || api.log)(m);
   const st = { api };
   S = st;
+  const sh = api.shell ? api.shell(INIT) : null;
+  if (sh && sh.warm) sh.warm();
+  const key = settings.hotkey === undefined ? 'Control+Alt+T' : settings.hotkey;
+  if (!key) return st;
+  const toggle = async () => {
+    const r = sh ? await sh.run(CMD) : await ps(INIT + '\n' + CMD);
+    if (/unpinned/.test(r)) toast(api, 'Window unpinned'); else if (/pinned/.test(r)) toast(api, 'Window pinned on top'); else if (!/none/.test(r)) api.log('Pin failed: ' + r.slice(0, 200));
+  };
   try {
-    const key = settings.hotkey || 'Control+Alt+T';
-    if (globalShortcut.register(key, async () => { const r = await ps(SCRIPT); if (/unpinned/.test(r)) toast(api, 'Window unpinned'); else if (/pinned/.test(r)) toast(api, 'Window pinned on top'); else api.log('Pin failed: ' + r.slice(0, 200)); })) st.key = key;
-    else api.log('Hotkey is taken: ' + key);
-  } catch (e) { api.log('Invalid hotkey: ' + e.message); }
+    if (globalShortcut.register(key, toggle)) st.key = key;
+    else warn(`Hotkey ${key} is taken by another app`);
+  } catch (e) { warn('Hotkey is not valid: ' + key); }
   return st;
 };
 

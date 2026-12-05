@@ -1,11 +1,13 @@
 'use strict';
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 const { HistoryStore } = require('./store');
 
-const W = 520;
-const H = 600;
+const W = 520;          // list width
+const MAX_H = 620;      // the list grows with its content up to this height
+const MIN_H = 150;
 const MB = 1024 * 1024;
 let S = null;
 
@@ -17,10 +19,22 @@ const limits = (s) => ({
 });
 
 exports.start = async (api, settings) => {
-  const { BrowserWindow, ipcMain, screen, clipboard, globalShortcut, nativeImage } = api.electron;
-  const st = { api, settings: { ...settings }, handlers: [], invokes: [], lastText: '', lastImg: '', selfImg: false, hotkey: null };
+  const { BrowserWindow, ipcMain, screen, clipboard, globalShortcut, nativeImage, shell, safeStorage } = api.electron;
+  const warn = (m) => (api.warn || api.log)(m);
+  const st = { api, settings: { ...settings }, handlers: [], invokes: [], lastText: '', lastImg: '', imgAt: 0, selfImg: false, hotkey: null, size: { w: W, h: 320 }, pending: null };
   S = st;
-  st.store = new HistoryStore({ dir: api.dataDir, persist: st.settings.persist !== false });
+  // The saved text history is encrypted with your Windows account (images stay as normal picture files).
+  const codec = () => {
+    try {
+      if (st.settings.encrypt === false || !safeStorage || !safeStorage.isEncryptionAvailable()) return null;
+      return { encode: (text) => safeStorage.encryptString(text), decode: (buf) => safeStorage.decryptString(buf) };
+    } catch (e) { return null; }
+  };
+  st.codec = codec;
+  // File lists are read and written through PowerShell (Electron cannot do it). Needs MIKA Mods 0.2.0 or newer.
+  const sh = api.shell ? api.shell('') : null;
+  st.lastFiles = '';
+  st.store = new HistoryStore({ dir: api.dataDir, persist: st.settings.persist !== false, codec: codec() });
   st.store.load();
   st.store.prune(limits(st.settings));
 
@@ -37,17 +51,41 @@ exports.start = async (api, settings) => {
 
   try { st.lastText = clipboard.readText(); } catch (e) { /* ignore */ }
 
-  const captureText = (t) => {
+  const captureText = (t, formats) => {
     if (t === st.lastText) return;
     st.lastText = t;
     if (!t.trim()) return;
     if (Buffer.byteLength(t) > num(st.settings.maxTextKB, 1024, 1, 10240) * 1024) return;
     if (st.settings.skipSensitive !== false && excluded()) return;
-    st.store.addText(t);
+    // Keep the formatting too (bold, links, table cells) when the app that copied offered it.
+    let html = '';
+    if (st.settings.keepFormatting !== false && formats.includes('text/html')) {
+      try { html = clipboard.readHTML(); } catch (e) { html = ''; }
+      if (Buffer.byteLength(html) > 400 * 1024) html = '';
+    }
+    st.store.addText(t, html);
     st.store.prune(limits(st.settings));
   };
 
+  const firstFile = () => {
+    try { return clipboard.readBuffer('FileNameW').toString('utf16le').replace(/\0+$/, ''); } catch (e) { return ''; }
+  };
+  const captureFiles = async () => {
+    if (!sh || st.settings.saveFiles === false) return;
+    const key = firstFile() || 'files';
+    if (key === st.lastFiles) return;
+    st.lastFiles = key;
+    const out = await sh.run('(Get-Clipboard -Format FileDropList | ForEach-Object { $_.FullName }) -join [char]10');
+    const paths = String(out || '').split(/\r?\n/).map((p) => p.trim()).filter((p) => /^([a-z]:\\|\\\\)/i.test(p));
+    if (paths.length) { st.store.addFiles(paths); st.store.prune(limits(st.settings)); }
+  };
+
   const captureImage = () => {
+    // Reading a big image and comparing it is heavy, so while one image sits on the clipboard
+    // it is re-checked every few seconds instead of on every tick.
+    const now = Date.now();
+    if (st.lastImg && now - st.imgAt < 2500) return;
+    st.imgAt = now;
     let img;
     try { img = clipboard.readImage(); } catch (e) { return; }
     if (!img || img.isEmpty()) return;
@@ -68,15 +106,20 @@ exports.start = async (api, settings) => {
   const tick = () => {
     try {
       let text = '';
+      let formats = [];
       try { text = clipboard.readText(); } catch (e) { /* ignore */ }
+      try { formats = clipboard.availableFormats(); } catch (e) { /* ignore */ }
       if (text) {
-        captureText(text);
-        st.lastImg = '';
+        captureText(text, formats);
+        st.lastImg = ''; st.imgAt = 0; st.lastFiles = '';
       } else {
         st.lastText = '';
-        let formats = [];
-        try { formats = clipboard.availableFormats(); } catch (e) { /* ignore */ }
-        if (formats.some((f) => f.startsWith('image/'))) captureImage(); else st.lastImg = '';
+        if (formats.some((f) => f.startsWith('image/'))) { captureImage(); st.lastFiles = ''; }
+        else {
+          st.lastImg = ''; st.imgAt = 0;
+          if (formats.includes('text/uri-list')) captureFiles().catch((e) => api.log('Could not read the copied files: ' + e.message));
+          else st.lastFiles = '';
+        }
       }
     } catch (e) { api.log('Clipboard capture failed: ' + e.message); }
     st.timer = setTimeout(tick, 600);
@@ -86,11 +129,14 @@ exports.start = async (api, settings) => {
   const imgUrl = (it) => pathToFileURL(st.store.imgPath(it.id)).href;
   const thumbUrl = (it) => pathToFileURL(it.hasThumb ? st.store.thumbPath(it.id) : st.store.imgPath(it.id)).href;
   const summary = (it) => (it.type === 'text'
-    ? { id: it.id, type: 'text', pinned: it.pinned, ts: it.ts, tag: it.tag || '', len: it.text.length, text: it.text.slice(0, 300) }
+    ? { id: it.id, type: 'text', pinned: it.pinned, ts: it.ts, tag: it.tag || '', len: it.text.length, text: it.text.slice(0, 300), rich: !!it.html }
+    : it.type === 'files'
+    ? { id: it.id, type: 'files', pinned: it.pinned, ts: it.ts, count: it.paths.length, names: it.paths.slice(0, 3).map((p) => path.win32.basename(p)), paths: it.paths.slice(0, 200) }
     : { id: it.id, type: 'image', pinned: it.pinned, ts: it.ts, w: it.w, h: it.h, size: it.size, thumb: thumbUrl(it), url: imgUrl(it) });
   const snapshot = (q, filter) => {
     const r = st.store.query(typeof q === 'string' ? q.slice(0, 200) : '', typeof filter === 'string' ? filter : 'all');
-    return { total: r.total, all: r.all, counts: st.store.counts(), items: r.items.map(summary) };
+    return { total: r.total, all: r.all, counts: st.store.counts(), items: r.items.map(summary),
+      keep: { days: limits(st.settings).keepDays, items: limits(st.settings).maxItems, saved: st.settings.persist !== false } };
   };
 
   const on = (ch, fn) => { ipcMain.on(ch, fn); st.handlers.push([ch, fn]); };
@@ -102,8 +148,10 @@ exports.start = async (api, settings) => {
   handle('clip:detail', (_e, id) => {
     const it = isId(id) ? st.store.get(id) : null;
     if (!it || it.type !== 'text') return null;
-    return { text: it.text.slice(0, 2000), len: it.text.length };
+    return { text: it.text.slice(0, 200000), len: it.text.length };
   });
+  on('clip:openFolder', () => { hide(); shell.openPath(api.dataDir); });
+  on('clip:openImage', (_e, id) => { const it = isId(id) ? st.store.get(id) : null; if (it && it.type === 'image') { hide(); shell.openPath(st.store.imgPath(id)); } });
   handle('clip:pin', (_e, id) => { if (isId(id)) st.store.togglePin(id); return true; });
   handle('clip:delete', (_e, id) => { if (isId(id)) st.store.remove(id); return true; });
   handle('clip:clear', (_e, all) => { st.store.clear({ keepPinned: !all }); return true; });
@@ -114,10 +162,17 @@ exports.start = async (api, settings) => {
     if (!it) return;
     st.store.use(id);
     if (it.type === 'text') {
-      let t = it.text;
-      if (mode === 'line') t = t.replace(/\s*[\r\n]+\s*/g, ' ').trim();
-      st.lastText = t;
-      clipboard.writeText(t);
+      st.lastText = it.text;
+      // "plain" drops the formatting; otherwise the text goes back exactly as it was copied.
+      if (it.html && mode !== 'plain') clipboard.write({ text: it.text, html: it.html });
+      else clipboard.writeText(it.text);
+    } else if (it.type === 'files') {
+      const there = it.paths.filter((p) => { try { return fs.existsSync(p); } catch (e) { return false; } });
+      if (!sh || !there.length) { api.log(there.length ? 'Pasting files needs MIKA Mods 0.2.0 or newer' : 'Those files are no longer where they were'); return; }
+      st.lastFiles = there[0];
+      const list = there.map((p) => "'" + p.replace(/'/g, "''") + "'").join(',');
+      sh.run(`Set-Clipboard -LiteralPath @(${list})`).then(() => { if (mode !== 'copy') api.paste(); }).catch((e) => api.log('Could not copy the files: ' + e.message));
+      return;
     } else {
       try {
         const img = nativeImage.createFromPath(st.store.imgPath(id));
@@ -130,21 +185,44 @@ exports.start = async (api, settings) => {
     if (mode !== 'copy') setTimeout(() => api.paste(), 80);
   });
 
-  st.win = new BrowserWindow({ width: W, height: H, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
+  st.win = new BrowserWindow({ width: W, height: st.size.h, show: false, frame: false, resizable: false, skipTaskbar: true, alwaysOnTop: true,
     transparent: false, backgroundColor: '#15181d', webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false } });
   st.win.setAlwaysOnTop(true, 'screen-saver');
   st.win.loadFile(path.join(__dirname, 'popup.html'));
   st.win.on('blur', hide);
 
+  // The window is as tall as its content (a short history is a short window) and grows for a preview.
+  const place = (anchor) => {
+    const wa = screen.getDisplayNearestPoint(anchor).workArea;
+    const w = Math.min(st.size.w, wa.width), h = Math.min(st.size.h, wa.height);
+    const x = Math.min(Math.max(anchor.x, wa.x), wa.x + wa.width - w);
+    const y = Math.min(Math.max(anchor.y, wa.y), wa.y + wa.height - h);
+    st.win.setBounds({ x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h) });
+  };
+  const reveal = () => {
+    if (!st.pending || st.win.isDestroyed()) return;
+    clearTimeout(st.pending.timer);
+    const anchor = st.pending.anchor; st.pending = null;
+    place(anchor);
+    st.win.show(); st.win.focus();
+  };
+  on('clip:size', (_e, w, h) => {
+    if (st.win.isDestroyed()) return;
+    st.size = { w: Math.round(num(w, W, W, 1100)), h: Math.round(num(h, 320, MIN_H, 760)) };
+    if (st.pending) return reveal();
+    if (st.win.isVisible()) { const b = st.win.getBounds(); place({ x: b.x, y: b.y }); }
+  });
   const open = () => {
     if (st.win.isVisible()) return hide();
     const p = screen.getCursorScreenPoint();
-    const wa = screen.getDisplayNearestPoint(p).workArea;
-    const x = Math.min(Math.max(p.x - 40, wa.x), wa.x + wa.width - W);
-    const y = Math.min(Math.max(p.y - 40, wa.y), wa.y + wa.height - H);
-    st.win.setPosition(Math.round(x), Math.round(y));
+    let anchor = { x: p.x - 40, y: p.y - 40 };
+    if (st.settings.position === 'Center') {
+      const wa = screen.getDisplayNearestPoint(p).workArea;
+      anchor = { x: wa.x + (wa.width - W) / 2, y: wa.y + wa.height * 0.18 };
+    }
+    // Shown as soon as the page reports its size, so it never flashes at the wrong height.
+    st.pending = { anchor, timer: setTimeout(reveal, 350) };
     st.win.webContents.send('clip:open');
-    st.win.show(); st.win.focus();
   };
   st.open = open;
 
@@ -154,8 +232,8 @@ exports.start = async (api, settings) => {
     if (!key) return;
     try {
       if (globalShortcut.register(key, open)) st.hotkey = key;
-      else api.log('Hotkey is taken by another app: ' + key);
-    } catch (e) { api.log('Invalid hotkey: ' + e.message); }
+      else warn(`Hotkey ${key} is taken by another app`);
+    } catch (e) { warn('Hotkey is not valid: ' + key); }
   };
   st.register();
   return st;
@@ -166,6 +244,7 @@ exports.onSettings = async (st, settings) => {
   const hotkeyChanged = settings.hotkey !== st.settings.hotkey;
   st.settings = { ...settings };
   st.store.setPersist(settings.persist !== false);
+  st.store.setCodec(st.codec());
   st.store.prune(limits(st.settings));
   if (hotkeyChanged) st.register();
 };
@@ -174,6 +253,7 @@ exports.stop = async () => {
   if (!S) return;
   const { ipcMain, globalShortcut } = S.api.electron;
   clearTimeout(S.timer);
+  if (S.pending) clearTimeout(S.pending.timer);
   for (const [ch, fn] of S.handlers) ipcMain.removeListener(ch, fn);
   for (const ch of S.invokes) ipcMain.removeHandler(ch);
   if (S.hotkey) try { globalShortcut.unregister(S.hotkey); } catch (e) { /* ignore */ }

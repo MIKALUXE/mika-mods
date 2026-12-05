@@ -5,12 +5,14 @@ body{display:flex}#side{width:170px;border-right:1px solid #22262d;display:flex;
 <div id="side"><button id="add">+ New note</button><div id="list"></div></div>
 <div id="main"><textarea id="t" placeholder="Write something…" autofocus></textarea><div id="bar"><span id="s">Saved</span><button id="d">Delete</button></div></div>
 <script>
-let notes=[],cur=null,tm;const L=document.getElementById('list'),T=document.getElementById('t'),Sx=document.getElementById('s');
+let notes=[],cur=null,tm=null,dirty=null;const L=document.getElementById('list'),T=document.getElementById('t'),Sx=document.getElementById('s');
 function title(n){return (n.text.trim().split('\n')[0]||'Empty note').slice(0,40)}
-function draw(){L.innerHTML='';notes.forEach(n=>{const e=document.createElement('div');e.className='n'+(n.id===cur?' sel':'');e.textContent=title(n);e.onclick=()=>{cur=n.id;T.value=n.text;draw();T.focus()};L.appendChild(e)})}
-async function load(){notes=await window.notes.get();if(!notes.find(n=>n.id===cur))cur=notes[0].id;T.value=notes.find(n=>n.id===cur).text;draw();T.focus()}
-T.oninput=()=>{const n=notes.find(x=>x.id===cur);n.text=T.value;Sx.textContent='Saving…';draw();clearTimeout(tm);tm=setTimeout(async()=>{await window.notes.save(cur,T.value);Sx.textContent='Saved'},400)};
-document.getElementById('add').onclick=async()=>{notes=await window.notes.add();cur=notes[0].id;T.value='';draw();T.focus()};
-document.getElementById('d').onclick=async()=>{notes=await window.notes.del(cur);cur=notes[0].id;T.value=notes[0].text;draw()};
-window.notes.onOpen(load);addEventListener('keydown',e=>{if(e.key==='Escape')window.notes.close()});load();
+// Anything typed in the last moment is saved before you switch, add, delete or close.
+async function flush(){clearTimeout(tm);tm=null;if(dirty){const d=dirty;dirty=null;await window.notes.save(d.id,d.text);Sx.textContent='Saved'}}
+function draw(){L.innerHTML='';notes.forEach(n=>{const e=document.createElement('div');e.className='n'+(n.id===cur?' sel':'');e.textContent=title(n);e.onclick=async()=>{await flush();cur=n.id;T.value=n.text;draw();T.focus()};L.appendChild(e)})}
+async function load(){await flush();notes=await window.notes.get();if(!notes.find(n=>n.id===cur))cur=notes[0].id;T.value=notes.find(n=>n.id===cur).text;draw();T.focus()}
+T.oninput=()=>{const n=notes.find(x=>x.id===cur);if(!n)return;n.text=T.value;dirty={id:cur,text:T.value};Sx.textContent='Saving…';draw();clearTimeout(tm);tm=setTimeout(flush,400)};
+document.getElementById('add').onclick=async()=>{await flush();notes=await window.notes.add();cur=notes[0].id;T.value='';draw();T.focus()};
+document.getElementById('d').onclick=async()=>{clearTimeout(tm);tm=null;dirty=null;notes=await window.notes.del(cur);cur=notes[0].id;T.value=notes[0].text;draw();T.focus()};
+window.notes.onOpen(load);addEventListener('keydown',async e=>{if(e.key==='Escape'){await flush();window.notes.close()}});addEventListener('blur',flush);load();
 </script></body></html>

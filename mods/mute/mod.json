@@ -1,11 +1,11 @@
 {
   "id": "mute",
   "name": "Mic mute",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "tag": "Audio",
   "tagline": "Mute your microphone from anywhere with one key",
   "runs": "Always in background",
-  "hotkey": "Alt + M",
+  "hotkey": "Ctrl + Alt + M",
   "type": "module",
   "entry": "index.js",
   "bullets": [
@@ -14,7 +14,7 @@
     "Optional second key mutes the speakers"
   ],
   "steps": [
-    "Press Alt + M to mute",
+    "Press Ctrl + Alt + M to mute",
     "Press it again to unmute",
     "A small message confirms it"
   ],
@@ -25,15 +25,16 @@
     {
       "id": "hotkey",
       "label": "Hotkey",
-      "type": "text",
-      "default": "Alt+M"
+      "type": "hotkey",
+      "default": "Control+Alt+M"
     },
     {
       "id": "speakerKey",
       "label": "Speaker mute hotkey",
       "desc": "Leave empty to turn off",
-      "type": "text",
-      "default": "Alt+Shift+M"
+      "type": "hotkey",
+      "default": "Control+Alt+Shift+M"
     }
-  ]
+  ],
+  "changes": "Mutes instantly instead of after a second or two, covers the microphone used by calls and meetings too, and shows whether the speakers are muted or on. The default hotkeys are now Ctrl + Alt + M and Ctrl + Alt + Shift + M."
 }

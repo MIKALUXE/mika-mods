@@ -6,6 +6,9 @@ contextBridge.exposeInMainWorld('clip', {
   del: (id) => ipcRenderer.invoke('clip:delete', id),
   clear: (all) => ipcRenderer.invoke('clip:clear', !!all),
   pick: (id, mode) => ipcRenderer.send('clip:pick', id, mode),
+  size: (w, h) => ipcRenderer.send('clip:size', w, h),
+  openFolder: () => ipcRenderer.send('clip:openFolder'),
+  openImage: (id) => ipcRenderer.send('clip:openImage', id),
   close: () => ipcRenderer.send('clip:close'),
   onOpen: (cb) => ipcRenderer.on('clip:open', () => cb())
 });

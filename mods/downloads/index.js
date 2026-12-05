@@ -15,7 +15,7 @@ function uniq(dir, name) {
 exports.start = async (api, settings) => {
   const folder = settings.folder || api.electron.app.getPath('downloads');
   const delay = (Number(settings.delaySec) || 8) * 1000;
-  const st = { api, seen: {} };
+  const st = { api, seen: {}, failed: {} };
   S = st;
   const lookup = {};
   for (const [cat, exts] of Object.entries(CATS)) for (const e of exts) lookup[e] = cat;
@@ -34,10 +34,14 @@ exports.start = async (api, settings) => {
       try {
         const dir = path.join(folder, cat); fs.mkdirSync(dir, { recursive: true });
         const to = uniq(dir, e.name); fs.renameSync(p, to);
-        delete st.seen[p]; api.log(`Moved ${e.name} to ${cat}`);
-      } catch (x) { api.log('Could not move ' + e.name + ': ' + x.message); }
+        delete st.seen[p]; delete st.failed[p]; api.log(`Moved ${e.name} to ${cat}`);
+      } catch (x) {
+        // A file that is open in another app cannot be moved yet. Say so once, then keep trying quietly.
+        if (!st.failed[p]) { st.failed[p] = true; api.log(`${e.name} is in use, it will be moved when it is free (${x.code || x.message})`); }
+      }
     }
   };
+  if (!fs.existsSync(folder)) (api.warn || api.log)('Folder not found: ' + folder);
   sweep(); st.timer = setInterval(sweep, 4000);
   api.log('Watching ' + folder);
   return st;

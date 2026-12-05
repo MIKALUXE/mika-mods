@@ -53,6 +53,27 @@ function validate(root, bundledIds) {
   return { m, files, bytes };
 }
 
+// A plain reading of the mod's code: which powerful things it reaches for.
+// It is a guide for the person adding the mod, not a guarantee (code can hide what it does).
+const ABILITIES = [
+  ['Run other programs and commands', /child_process|\bspawn\(|\bexec(File|Sync)?\(|Start-Process|Invoke-Expression|powershell(\.exe)?|cmd\.exe|shell\.openPath/i],
+  ['Use the internet', /net\.fetch|\bfetch\(|https?\.request|XMLHttpRequest|WebSocket|Invoke-WebRequest|Invoke-RestMethod|WebClient|shell\.openExternal/i],
+  ['Read, change or delete your files', /require\(['"](node:)?fs['"]\)|Remove-Item|Set-Content|Out-File|Move-Item|Copy-Item|Get-ChildItem/i],
+  ['See what you type or press', /SetWindowsHookEx|GetAsyncKeyState|globalShortcut/i],
+  ['Read or change the clipboard', /clipboard|Get-Clipboard|Set-Clipboard/i],
+  ['See your screen', /desktopCapturer|CopyFromScreen|BitBlt/i],
+  ['Change Windows settings or start with Windows', /HKCU|HKLM|reg(\.exe)? add|Set-ItemProperty|setLoginItemSettings|schtasks|New-ScheduledTask/i],
+  ['Turn the computer off or restart it', /shutdown(\.exe)?\b|Stop-Computer|Restart-Computer/i]
+];
+function abilities(root, files) {
+  let code = '';
+  for (const f of files) {
+    if (!/\.(js|cjs|mjs|ps1|psm1|bat|cmd|html?|vbs)$/i.test(f)) continue;
+    try { const st = fs.statSync(path.join(root, f)); if (st.size <= 2 * 1024 * 1024) code += fs.readFileSync(path.join(root, f), 'utf8') + '\n'; } catch { /* unreadable */ }
+  }
+  return ABILITIES.filter(([, re]) => re.test(code)).map(([label]) => label);
+}
+
 async function ghFetch(url, token) {
   const headers = { 'User-Agent': 'MIKA-Mods', Accept: 'application/vnd.github+json' };
   if (token) headers.Authorization = `token ${token}`;
@@ -128,6 +149,7 @@ class Importer {
       token, id: m.id, name: m.name, version: m.version, type: m.type, tagline: m.tagline || '',
       permissions: m.permissions || [], runs: m.runs || '', files: files.length,
       replacing: existing ? existing.version : null,
+      abilities: abilities(root, files),
       runsCode: true
     };
   }
@@ -162,26 +184,39 @@ class Importer {
     this.mgr.changed();
   }
 
+  // Upload a local mod as ONE commit. (One commit per file would publish a half-uploaded mod
+  // for a moment, and every install checking for updates in that moment would get broken files.)
   async publish(id) {
     if (!this.isLocal(id)) throw new Error('Only mods you added yourself can be published.');
     const token = this.mgr.store.get('general.updateToken', '');
     if (!token) throw new Error('Add a GitHub token with write access in General settings first.');
     const repo = this.mgr.store.get('general.updateRepo', 'MIKALUXE/mika-mods');
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('The updates repository must look like owner/name.');
     const dir = this.mgr.manifests[id].dir;
     const files = walk(dir).filter((f) => f !== '.local');
-    const api = (p) => `https://api.github.com/repos/${repo}/contents/${p}`;
     const headers = { 'User-Agent': 'MIKA-Mods', Accept: 'application/vnd.github+json', Authorization: `token ${token}`, 'Content-Type': 'application/json' };
+    const call = async (method, p, body) => {
+      const res = await net.fetch(`https://api.github.com/repos/${repo}/${p}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      if (res.status === 401 || res.status === 403 || res.status === 404) throw new Error('GitHub refused the token. It needs write access to the repository.');
+      if (!res.ok) throw new Error(`GitHub answered ${res.status} while publishing.`);
+      return res.json();
+    };
+    const head = (await call('GET', 'git/ref/heads/main')).object.sha;
+    const baseTree = (await call('GET', `git/commits/${head}`)).tree.sha;
+    const tree = [];
     for (const rel of files) {
-      const p = ['mods', id, ...rel.split('/')].map(encodeURIComponent).join('/');
-      let sha;
-      const cur = await net.fetch(`${api(p)}?ref=main`, { headers });
-      if (cur.ok) sha = (await cur.json()).sha;
-      else if (cur.status === 401 || cur.status === 403) throw new Error('GitHub refused the token. It needs write access to the repository.');
-      const body = { message: `Add mod ${id}: ${rel}`, branch: 'main', content: fs.readFileSync(path.join(dir, rel)).toString('base64') };
-      if (sha) body.sha = sha;
-      const res = await net.fetch(api(p), { method: 'PUT', headers, body: JSON.stringify(body) });
-      if (!res.ok) throw new Error(`Upload of ${rel} failed (${res.status}).`);
+      const blob = await call('POST', 'git/blobs', { content: fs.readFileSync(path.join(dir, rel)).toString('base64'), encoding: 'base64' });
+      tree.push({ path: `mods/${id}/${rel}`, mode: '100644', type: 'blob', sha: blob.sha });
     }
+    // Files that an older published version had and this one no longer has are removed.
+    try {
+      const old = await call('GET', `git/trees/${head}?recursive=1`);
+      const keep = new Set(tree.map((t) => t.path));
+      for (const t of old.tree || []) if (t.type === 'blob' && t.path.startsWith(`mods/${id}/`) && !keep.has(t.path)) tree.push({ path: t.path, mode: '100644', type: 'blob', sha: null });
+    } catch { /* first publish */ }
+    const newTree = await call('POST', 'git/trees', { base_tree: baseTree, tree });
+    const commit = await call('POST', 'git/commits', { message: `Publish mod ${id} ${this.mgr.manifests[id].version}`, tree: newTree.sha, parents: [head] });
+    await call('PATCH', 'git/refs/heads/main', { sha: commit.sha });
     fs.rmSync(path.join(dir, '.local'), { force: true });
     this.mgr.changed();
     return { files: files.length };

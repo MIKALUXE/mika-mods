@@ -4,6 +4,7 @@ const { app } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const { EventEmitter } = require('events');
 const { ModUpdater, cmpVersion } = require('./updater');
+const { PsHost } = require('./pshost');
 
 const IS_WIN = process.platform === 'win32';
 
@@ -25,7 +26,13 @@ class ModManager extends EventEmitter {
     this.restartTimers = new Map();
     this.updates = {};          // id -> { kind, version }
     this.inFlightUpdates = new Map();
+    this.warnings = {};         // id -> string (running, but something needs attention)
+    this.stableTimers = new Map();
+    this.lastCheck = { at: 0, ok: true, error: '' };
     this.paused = false;
+    this.appVersion = (app.getVersion && app.getVersion()) || '';
+    this.ps = new PsHost({ log: (line) => this.log('app', line) });
+    this.pasteSession = this.ps.session('Add-Type -AssemblyName System.Windows.Forms');
     this.updater = new ModUpdater(() => ({
       repo: this.store.get('general.updateRepo', 'MIKALUXE/mika-mods'),
       branch: 'main',
@@ -77,8 +84,9 @@ class ModManager extends EventEmitter {
     const remote = Object.entries(this.updates).filter(([id, u]) => u.kind === 'new' && !this.manifests[id]).map(([id, u]) => {
       const r = (this.updater.registry && this.updater.registry.mods && this.updater.registry.mods[id]) || {};
       return {
-        id, name: r.name || id, version: u.version, tag: 'New', tagline: 'Added to the Library by you or a teammate.', runs: '', hotkey: '',
+        id, name: r.name || id, version: u.version, tag: r.tag || 'New', tagline: r.tagline || 'New in the Library. Install to download it.', runs: '', hotkey: '',
         bullets: [], steps: [], permissions: [], schema: [], soon: false, installed: false, enabled: false, status: 'not-installed',
+        warning: '', changes: '', needsApp: '',
         values: {}, update: null, remote: true, local: false
       };
     });
@@ -91,6 +99,8 @@ class ModManager extends EventEmitter {
         id: m.id, name: m.name, version: m.version, tag: m.tag, tagline: m.tagline, runs: m.runs, hotkey: m.hotkey,
         bullets: m.bullets || [], steps: m.steps || [], permissions: m.permissions || [], schema: m.settings || [],
         soon: m.status === 'soon', installed: !!st.installed, enabled: !!st.enabled, status,
+        warning: status === 'running' ? (this.warnings[m.id] || '') : '', changes: m.changes || '',
+        needsApp: this.needsNewerApp(m) ? m.minApp : '',
         values: this.settingsFor(m.id), update: this.updates[m.id] || null,
         local: !!(m.dir && fs.existsSync(path.join(m.dir, '.local'))), remote: false
       };
@@ -99,6 +109,9 @@ class ModManager extends EventEmitter {
   }
 
   changed() { this.emit('changed'); }
+
+  needsNewerApp(m) { return !!(m && m.minApp && this.appVersion && cmpVersion(m.minApp, this.appVersion) > 0); }
+  isLocal(id) { const m = this.manifests[id]; return !!(m && m.dir && fs.existsSync(path.join(m.dir, '.local'))); }
 
   // ---- logging ---------------------------------------------------------
   log(id, line) {
@@ -138,18 +151,30 @@ class ModManager extends EventEmitter {
       dir: m.dir,
       dataDir,
       log: (...a) => this.log(id, a.join(' ')),
+      // The mod keeps running, but the user should know (for example its hotkey is taken).
+      warn: (...a) => { const line = a.join(' '); this.log(id, line); this.warnings[id] = line; this.changed(); },
       settings: () => this.settingsFor(id),
       paste: () => this.paste(),
+      // A fast PowerShell session: setup runs once, then run(command) answers in milliseconds.
+      shell: (init) => this.ps.session(init),
+      appVersion: this.appVersion,
       mods: { list: () => this.list().filter((x) => x.installed && x.id !== id).map((x) => ({ id: x.id, name: x.name, enabled: x.enabled })), enable: (i) => this.enable(i), disable: (i) => this.disable(i) },
       isWindows: IS_WIN
     };
   }
 
+  // Ctrl+V into the app the user is in. The short wait lets focus return there after a popup closes.
   paste() {
-    if (!IS_WIN) return;
-    spawn('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command',
-      'Add-Type -AssemblyName System.Windows.Forms; Start-Sleep -Milliseconds 120; [System.Windows.Forms.SendKeys]::SendWait("^v")'],
-    { windowsHide: true });
+    if (!IS_WIN) return Promise.resolve();
+    return this.pasteSession.run('Start-Sleep -Milliseconds 120; [System.Windows.Forms.SendKeys]::SendWait("^v")').catch(() => {});
+  }
+
+  warmUp() { if (IS_WIN) this.pasteSession.warm(); }
+
+  // Forget a mod's loaded code (every file in its folder), so an update really loads the new files.
+  unload(dir) {
+    const prefix = path.resolve(dir) + path.sep;
+    for (const key of Object.keys(require.cache)) if (path.resolve(key).startsWith(prefix)) delete require.cache[key];
   }
 
   async start(id) {
@@ -159,11 +184,15 @@ class ModManager extends EventEmitter {
     const state = this.state(id);
     if (this.paused || !state.installed || !state.enabled) return;
     if (!IS_WIN && m.windowsOnly !== false) { this.log(id, 'This mod only runs on Windows.'); this.status[id] = 'failed'; this.changed(); return; }
+    if (this.needsNewerApp(m)) { this.log(id, `Needs MIKA Mods ${m.minApp} or newer. Update the app first.`); this.status[id] = 'failed'; this.changed(); return; }
+    delete this.warnings[id];
+    let loaded = null;
     try {
       if (m.type === 'module') {
         const entry = path.join(m.dir, m.entry);
-        delete require.cache[require.resolve(entry)];
+        this.unload(m.dir);
         const mod = require(entry);
+        loaded = mod;
         const handle = await mod.start(this.api(id, m), this.settingsFor(id));
         this.running.set(id, { type: 'module', mod, handle });
       } else {
@@ -194,18 +223,27 @@ class ModManager extends EventEmitter {
         child.once('exit', (code) => crashed(`Stopped unexpectedly (exit ${code}).`));
         child.once('error', (error) => crashed(`Script process error: ${error.message}`));
         this.running.set(id, { type: 'script', child });
+        // A script that stays up for a minute is healthy again: give it a fresh set of restarts.
+        const stable = setTimeout(() => { this.stableTimers.delete(id); const cur = this.running.get(id); if (cur && cur.child === child) this.restarts[id] = 0; }, 60000);
+        if (stable.unref) stable.unref();
+        this.stableTimers.set(id, stable);
       }
       this.status[id] = 'running';
       this.log(id, 'Started.');
     } catch (e) {
       this.log(id, 'Failed to start: ' + (e.stack || e.message));
       this.status[id] = 'failed';
+      // A mod that failed half-way may have left a hotkey, window or handler behind: let it clean up.
+      if (loaded && loaded.stop) { try { await loaded.stop(); } catch (err) { this.log(id, 'Clean-up after the failed start: ' + err.message); } }
     }
     this.changed();
   }
 
   async stop(id, quiet) {
     this.cancelRestart(id);
+    clearTimeout(this.stableTimers.get(id));
+    this.stableTimers.delete(id);
+    delete this.warnings[id];
     const r = this.running.get(id);
     const m = this.manifests[id];
     if (r) {
@@ -251,6 +289,7 @@ class ModManager extends EventEmitter {
     this.changed();
   }
   async remove(id) {
+    // Settings are kept on purpose, so reinstalling brings the mod back the way it was.
     this.saveState(id, { installed: false, enabled: false });
     await this.stop(id, true);
     this.changed();
@@ -259,8 +298,22 @@ class ModManager extends EventEmitter {
   async disable(id) { this.saveState(id, { enabled: false }); await this.stop(id); this.changed(); }
   async restart(id) { await this.start(id); }
 
+  async resetSettings(id) {
+    this.saveState(id, { settings: {} });
+    if (this.running.has(id)) await this.start(id);
+    this.changed();
+  }
+
   async setSetting(id, key, value) {
     const st = this.state(id);
+    const def = ((this.manifests[id] && this.manifests[id].settings) || []).find((x) => x.id === key);
+    if (def && def.type === 'number') {
+      let n = Number(value);
+      if (!Number.isFinite(n)) n = Number(def.default) || 0;
+      if (def.min !== undefined) n = Math.max(Number(def.min), n);
+      if (def.max !== undefined) n = Math.min(Number(def.max), n);
+      value = n;
+    }
     this.saveState(id, { settings: { ...(st.settings || {}), [key]: value } });
     const r = this.running.get(id);
     if (r) {
@@ -271,11 +324,27 @@ class ModManager extends EventEmitter {
   }
 
   // ---- updates ---------------------------------------------------------
-  async checkUpdates() {
+  // auto: a background check. It installs updates for the mods you use when "Install mod updates
+  // automatically" is on. It never downloads mods you have not installed.
+  async checkUpdates({ auto = false } = {}) {
     const local = {};
-    for (const m of Object.values(this.manifests)) local[m.id] = { version: m.version, dir: m.dir };
-    this.updates = await this.updater.check(local);
+    for (const m of Object.values(this.manifests)) local[m.id] = { version: m.version, dir: m.dir, local: this.isLocal(m.id) };
+    try {
+      this.updates = await this.updater.check(local, this.appVersion);
+      this.lastCheck = { at: Date.now(), ok: true, error: '' };
+    } catch (e) {
+      this.lastCheck = { at: Date.now(), ok: false, error: e.message || String(e) };
+      this.changed();
+      throw e;
+    }
     this.changed();
+    if (auto && this.store.get('general.autoUpdateMods', true)) {
+      for (const [id, u] of Object.entries(this.updates)) {
+        if (u.kind !== 'update' || !this.state(id).installed) continue;
+        try { const r = await this.updateMod(id); this.log(id, `Updated to ${r.version} automatically.`); this.emit('auto-updated', { id, version: r.version, name: (this.manifests[id] || {}).name || id }); }
+        catch (e) { this.log(id, 'Automatic update failed: ' + e.message); }
+      }
+    }
     return this.updates;
   }
 
@@ -288,21 +357,73 @@ class ModManager extends EventEmitter {
   }
 
   async applyUpdate(id) {
-    const res = await this.updater.apply(id, this.manifests[id]);
+    const u = this.updates[id];
+    if (u && u.kind === 'needs-app') throw new Error(`This update needs MIKA Mods ${u.minApp} or newer. Update the app first.`);
+    // Stop the mod before its files are swapped, and bring it back whatever happens.
+    const wasRunning = this.running.has(id);
+    if (wasRunning) await this.stop(id, true);
+    let res;
+    try {
+      res = await this.updater.apply(id, this.manifests[id]);
+    } catch (e) {
+      if (wasRunning) await this.start(id);
+      throw e;
+    }
     this.discover();
     delete this.updates[id];
+    this.restarts[id] = 0;
     const st = this.state(id);
     if (st.installed && st.enabled) await this.start(id);
     this.changed();
     return res;
   }
 
+  // One failing mod does not stop the others.
   async updateAll() {
     const done = [];
-    // Updates for mods you have, plus new mods that were added to the library.
-    for (const id of Object.keys(this.updates)) done.push(await this.updateMod(id));
+    const failed = [];
+    this.updateFailures = [];
+    for (const [id, u] of Object.entries(this.updates)) {
+      // New library mods are downloaded when you press Install, not here.
+      if (u.kind !== 'update') continue;
+      try { done.push(await this.updateMod(id)); }
+      catch (e) { failed.push({ id, error: e.message || String(e) }); this.log(id, 'Update failed: ' + e.message); }
+    }
+    if (failed.length && !done.length) throw new Error(failed.map((f) => `${f.id}: ${f.error}`).join('; '));
+    this.updateFailures = failed;
     return done;
   }
+
+  // ---- data that mods ask to keep in backups ("backup": ["notes.json"] in mod.json) ----
+  backupFiles() {
+    const out = [];
+    for (const m of Object.values(this.manifests)) {
+      if (!Array.isArray(m.backup) || !this.state(m.id).installed) continue;
+      for (const name of m.backup) {
+        if (typeof name !== 'string' || !/^[\w][\w.-]{0,60}$/.test(name)) continue;
+        const file = path.join(this.dataDir, m.id, name);
+        try { const st = fs.statSync(file); if (st.isFile() && st.size <= 5 * 1024 * 1024) out.push({ id: m.id, name, file }); } catch { /* nothing saved yet */ }
+      }
+    }
+    return out;
+  }
+
+  restoreData(fromDir) {
+    let n = 0;
+    for (const m of Object.values(this.manifests)) {
+      if (!Array.isArray(m.backup)) continue;
+      for (const name of m.backup) {
+        if (typeof name !== 'string' || !/^[\w][\w.-]{0,60}$/.test(name)) continue;
+        const src = path.join(fromDir, m.id, name);
+        if (!fs.existsSync(src)) continue;
+        fs.mkdirSync(path.join(this.dataDir, m.id), { recursive: true });
+        fs.copyFileSync(src, path.join(this.dataDir, m.id, name)); n++;
+      }
+    }
+    return n;
+  }
+
+  dispose() { this.ps.dispose(); }
 }
 
 module.exports = { ModManager };
