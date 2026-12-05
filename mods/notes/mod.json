@@ -5,7 +5,7 @@
   "tag": "Productivity",
   "tagline": "A scratchpad one hotkey away, saved as you type",
   "runs": "On demand",
-  "hotkey": "Alt + N",
+  "hotkey": "Ctrl + Alt + N",
   "type": "module",
   "entry": "index.js",
   "bullets": [
@@ -14,7 +14,7 @@
     "Keeps a list of your recent notes"
   ],
   "steps": [
-    "Press Alt + N",
+    "Press Ctrl + Alt + N",
     "Type your note",
     "Press Esc to hide it"
   ],
@@ -26,11 +26,11 @@
       "id": "hotkey",
       "label": "Hotkey",
       "type": "hotkey",
-      "default": "Alt+N"
+      "default": "Control+Alt+N"
     }
   ],
   "backup": [
     "notes.json"
   ],
-  "changes": "The last words you type are always saved, even if you switch notes or close right away. Notes are now included in backups."
+  "changes": "The last words you type are always saved, even if you switch notes or close right away. Notes are now included in backups. The default hotkey is now Ctrl + Alt + N."
 }

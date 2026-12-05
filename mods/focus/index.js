@@ -52,7 +52,7 @@ exports.start = async (api, settings) => {
   const stop = () => { clearInterval(st.timer); st.running = false; closeOverlays(); if (st.pill && !st.pill.isDestroyed()) st.pill.destroy(); st.pill = null; };
   st.stopAll = stop;
   {
-    const key = settings.hotkey === undefined ? 'Alt+F' : settings.hotkey;
+    const key = settings.hotkey === undefined ? 'Control+Alt+F' : settings.hotkey;
     if (key) {
       try { if (globalShortcut.register(key, () => (st.running ? stop() : start()))) st.hotkey = key; else warn(`Hotkey ${key} is taken by another app`); }
       catch (e) { warn('Hotkey is not valid: ' + key); }

@@ -5,7 +5,7 @@
   "tag": "Money",
   "tagline": "Convert any amount with live rates, from one hotkey",
   "runs": "On demand",
-  "hotkey": "Alt + C",
+  "hotkey": "Ctrl + Alt + X",
   "type": "module",
   "entry": "index.js",
   "bullets": [
@@ -14,7 +14,7 @@
     "Copy the result with Enter"
   ],
   "steps": [
-    "Press Alt + C",
+    "Press Ctrl + Alt + X",
     "Type an amount",
     "Pick the currencies and copy the result"
   ],
@@ -26,7 +26,7 @@
       "id": "hotkey",
       "label": "Hotkey",
       "type": "hotkey",
-      "default": "Alt+C"
+      "default": "Control+Alt+X"
     },
     {
       "id": "from",
@@ -67,5 +67,5 @@
       "default": "ILS"
     }
   ],
-  "changes": "Dirham (AED) now converts, pasted amounts like 1,250.50 are read correctly, and the copied result is always a clean number."
+  "changes": "Dirham (AED) now converts, pasted amounts like 1,250.50 are read correctly, and the copied result is always a clean number. The default hotkey is now Ctrl + Alt + X."
 }

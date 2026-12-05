@@ -3,16 +3,16 @@
   "name": "Clipboard history",
   "version": "2.1.0",
   "tag": "Productivity",
-  "tagline": "Remembers everything you copy: text, links and images. Press a hotkey, search, preview and paste.",
+  "tagline": "Remembers everything you copy: text with its formatting, images and files. Press a hotkey, search, preview and paste.",
   "runs": "Always in background",
-  "hotkey": "Ctrl+Shift+V",
+  "hotkey": "Alt + V",
   "type": "module",
   "entry": "index.js",
   "bullets": [
-    "Saves text and images, kept across restarts for as long as you choose",
-    "The window is only as tall as your history, with clear rows for text and images",
+    "Saves text (with its formatting), images and copied files, kept across restarts for as long as you choose",
+    "The window is only as tall as your history, with clear rows grouped by day",
     "Quick preview: press Space to see an image or a long text at full size before you paste",
-    "Pin items so they never expire, search and filter, and skip password manager copies"
+    "Pin items so they never expire. Saved text is encrypted, and password manager copies are skipped"
   ],
   "steps": [
     "Copy things as usual",
@@ -20,8 +20,8 @@
     "Arrow to an item, press Space to preview it or Enter to paste it"
   ],
   "permissions": [
-    "Reads the clipboard (text and images) while running",
-    "Saves history in the app's data folder on this PC",
+    "Reads the clipboard (text, images and file lists) while running",
+    "Saves history in the app's data folder on this PC, with the text encrypted",
     "Pastes into the app you are using"
   ],
   "settings": [
@@ -29,7 +29,7 @@
       "id": "hotkey",
       "label": "Open hotkey",
       "type": "hotkey",
-      "default": "CommandOrControl+Shift+V"
+      "default": "Alt+V"
     },
     {
       "id": "position",
@@ -46,6 +46,13 @@
       "id": "persist",
       "label": "Keep history after restart",
       "desc": "History is saved on this PC, in the app data folder (the folder button in the clipboard window opens it). Turn off to keep it in memory only.",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "encrypt",
+      "label": "Encrypt saved text",
+      "desc": "Only your Windows account can read the saved history. Images are stored as normal picture files.",
       "type": "toggle",
       "default": true
     },
@@ -68,8 +75,22 @@
       "default": 500
     },
     {
+      "id": "keepFormatting",
+      "label": "Keep formatting",
+      "desc": "Bold, links and table cells are pasted back as copied. Shift+Enter always pastes plain text.",
+      "type": "toggle",
+      "default": true
+    },
+    {
       "id": "saveImages",
       "label": "Save images",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "id": "saveFiles",
+      "label": "Remember copied files",
+      "desc": "Files copied in File Explorer can be pasted again later. Only their location is saved, not a copy.",
       "type": "toggle",
       "default": true
     },
@@ -106,5 +127,5 @@
       "default": true
     }
   ],
-  "changes": "New look: the window fits its content, images get a full-size quick preview (Space), rows are grouped by day, and Clear asks before it deletes. Uses less CPU while an image is on the clipboard."
+  "changes": "New look: the window fits its content, with a full-size quick preview (Space) and rows grouped by day. Now keeps formatting and copied files, encrypts the saved text, asks before clearing, and uses less CPU. The default hotkey is now Alt + V, so Ctrl + Shift + V works in other apps again."
 }

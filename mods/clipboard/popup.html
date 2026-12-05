@@ -26,6 +26,8 @@ svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .meta{color:#6f7682;font-size:11px;margin-top:2px;display:flex;gap:8px;align-items:center}
 .badge{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:#7fd0ff;border:1px solid rgba(0,170,255,.35);border-radius:4px;padding:0 4px}
 .sw{width:12px;height:12px;border-radius:3px;border:1px solid rgba(255,255,255,.25);display:inline-block}
+.fileic{width:84px;height:54px;flex:none;border-radius:6px;border:1px solid #2a2f38;background:#0f1115;display:grid;place-items:center;color:#7fd0ff}
+.fileic svg{width:22px;height:22px}
 .thumb{width:84px;height:54px;flex:none;border-radius:6px;border:1px solid #2a2f38;background:#0f1115;object-fit:cover}
 .acts{display:none;gap:4px;flex:none}.it:hover .acts,.it.sel .acts{display:flex}
 .ic{width:28px;height:28px;padding:0;display:grid;place-items:center;border-radius:7px;background:#15181d}
@@ -33,7 +35,7 @@ svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .pinmark{position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:#ffcc66}
 .empty{color:#8b919c;padding:26px 16px 22px;text-align:center;line-height:1.6}.empty b{display:block;color:#cfd4dc;font-weight:600;margin-bottom:2px}
 .note{color:#6f7682;padding:6px 8px 8px;font-size:11px;text-align:center}
-#foot{display:flex;align-items:center;gap:10px;padding:6px 8px 7px 12px;color:#6f7682;font-size:11px;border-top:1px solid #1d2128;flex:none;white-space:nowrap}
+#foot{display:flex;align-items:center;gap:9px;padding:6px 8px 7px 12px;color:#6f7682;font-size:11px;border-top:1px solid #1d2128;flex:none;white-space:nowrap}
 #foot .sp{flex:1}
 kbd{font:inherit;background:#0f1115;border:1px solid #2a2f38;border-radius:4px;padding:0 4px;color:#9aa1ad}
 #where{height:24px;border-color:transparent;color:#8b919c;display:flex;align-items:center;gap:6px;font-size:11px;padding:0 6px}
@@ -47,6 +49,8 @@ kbd{font:inherit;background:#0f1115;border:1px solid #2a2f38;border-radius:4px;p
 #pvhead .go{background:#00aaff;border-color:#00aaff;color:#04121a;font-weight:600}
 #pvhead .x{width:30px;padding:0;justify-content:center}
 #pvbody{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:14px;background:#0f1115}
+#pvbody.files{display:block;padding:10px 16px;-webkit-user-select:text;user-select:text}
+#pvbody.files div{padding:6px 0;border-bottom:1px solid #1d2128;word-break:break-all;color:#d6dae1}#pvbody.files small{display:block;color:#6f7682;margin-top:1px}
 #pvbody.text{display:block;padding:14px 16px;white-space:pre-wrap;word-break:break-word;line-height:1.5;color:#d6dae1;-webkit-user-select:text;user-select:text}
 #pvbody img{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;box-shadow:0 2px 14px rgba(0,0,0,.5)}
 #pvfoot{padding:6px 12px 7px;color:#6f7682;font-size:11px;border-top:1px solid #1d2128;display:flex;gap:12px;flex:none;white-space:nowrap}
@@ -54,18 +58,19 @@ kbd{font:inherit;background:#0f1115;border:1px solid #2a2f38;border-radius:4px;p
 <div id="top"><input id="q" placeholder="Search clipboard history" autofocus autocomplete="off" spellcheck="false"><button id="c" title="Clear the history. Pinned items stay. Hold Shift to clear pinned items too.">Clear</button></div>
 <div id="tabs" role="tablist"></div>
 <div id="list"><div id="rows"></div></div>
-<div id="foot"><span><kbd>Enter</kbd> paste</span><span><kbd>Space</kbd> preview</span><span><kbd>Ctrl+P</kbd> pin</span><span><kbd>Del</kbd> remove</span><span class="sp"></span>
+<div id="foot"><span><kbd>Enter</kbd> paste</span><span title="Paste without bold, colours or links"><kbd>Shift+Enter</kbd> plain</span><span><kbd>Space</kbd> preview</span><span class="sp"></span>
 <button id="where" title="Open the folder where your history is saved"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="keep"></span></button></div>
 <div id="pv"><div id="pvhead"><div id="pvmeta"></div><button class="go" id="pvpaste">Paste</button><button id="pvcopy">Copy</button><button id="pvpin">Pin</button><button id="pvopen">Open</button><button id="pvdel">Delete</button><button class="x" id="pvx" title="Back (Esc)" aria-label="Back to the list">×</button></div>
-<div id="pvbody"></div><div id="pvfoot"><span><kbd>Enter</kbd> paste</span><span><kbd>Ctrl+Enter</kbd> copy only</span><span><kbd>← →</kbd> previous / next</span><span><kbd>Esc</kbd> back</span></div></div>
+<div id="pvbody"></div><div id="pvfoot"><span><kbd>Enter</kbd> paste</span><span><kbd>Shift+Enter</kbd> plain text</span><span><kbd>Ctrl+Enter</kbd> copy only</span><span><kbd>← →</kbd> previous / next</span><span><kbd>Esc</kbd> back</span></div></div>
 <script>
 const LIST_W=520,MAX_H=620;
-const TABS=[['all','All'],['text','Text'],['image','Images'],['link','Links'],['pinned','Pinned']];
+const TABS=[['all','All'],['text','Text'],['image','Images'],['files','Files'],['link','Links'],['pinned','Pinned']];
 let data={items:[],counts:{},total:0,all:0,keep:null},filter='all',sel=0,seq=0,pv=false,sureT=0,lastSize='';
 const $=(i)=>document.getElementById(i);
 const R=$('rows'),L=$('list'),Q=$('q'),T=$('tabs'),PV=$('pv'),PB=$('pvbody');
 const I={pin:'<svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 14v7"/></svg>',
  del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+ file:'<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
  eye:'<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>'};
 function ago(ts){const s=(Date.now()-ts)/1000;if(s<45)return'just now';if(s<3600)return Math.round(s/60)+' min ago';if(s<86400)return Math.round(s/3600)+' h ago';if(s<86400*30)return Math.round(s/86400)+' d ago';return new Date(ts).toLocaleDateString()}
 function kb(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB'}
@@ -78,6 +83,8 @@ function fit(){
   // The window is only as tall as what it shows.
   let w=LIST_W,h;
   if(pv){const it=data.items[sel];w=640;h=560;
+    if(it&&it.type==='files')h=Math.max(240,Math.min(560,112+it.paths.length*46));
+    if(it&&it.type==='text')h=Math.max(240,Math.min(560,130+Math.ceil(it.len/80)*20+(it.text.split('\n').length-1)*20));
     if(it&&it.type==='image'){const s=Math.min(1,860/it.w,540/it.h);w=Math.max(620,Math.round(it.w*s)+30);h=Math.max(300,Math.round(it.h*s)+30+52+30)}
   }else h=Math.min(MAX_H,$('top').offsetHeight+T.offsetHeight+R.offsetHeight+4+$('foot').offsetHeight+2);
   const key=w+'x'+h;if(key===lastSize)return;lastSize=key;window.clip.size(w,h);
@@ -98,12 +105,18 @@ function draw(){
       const im=el('img','thumb');im.src=it.thumb;im.draggable=false;im.alt='';r.append(im);
       const t=el('div','txt');t.textContent='Image '+it.w+' × '+it.h;b.append(t);
       m.append(document.createTextNode(kb(it.size)+' · '+ago(it.ts)));
+    }else if(it.type==='files'){
+      r.append(el('div','fileic',I.file));
+      const t=el('div','txt');t.textContent=it.names[0]+(it.count>1?' and '+(it.count-1)+' more':'');b.append(t);
+      if(it.count>1){const x=el('div','more');x.textContent=it.names.slice(1).join(', ')+(it.count>it.names.length?' …':'');b.append(x)}
+      m.append(el('span','badge',it.count>1?it.count+' files':'File'),document.createTextNode(ago(it.ts)));
     }else{
       const lines=it.text.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
       const t=el('div','txt');t.textContent=lines[0]||'(blank space)';b.append(t);
       if(lines.length>1){const x=el('div','more');x.textContent=lines.slice(1).join(' ');b.append(x)}
       if(it.tag==='color'){const s=el('span','sw');s.style.background=it.text.trim();m.append(s)}
       if(it.tag)m.append(el('span','badge',it.tag));
+      if(it.rich)m.append(el('span','badge','Formatted'));
       m.append(document.createTextNode(ago(it.ts)+(it.len>80?' · '+it.len.toLocaleString()+' characters':'')));
     }
     b.append(m);
@@ -125,11 +138,12 @@ function scrollSel(){const e=R.querySelector('.it.sel');if(e)e.scrollIntoView({b
 async function showPv(){
   const it=data.items[sel];if(!it){closePv();return}
   const meta=$('pvmeta');meta.innerHTML='';
-  meta.append(el('span','badge',it.type==='image'?'Image':(it.tag||'Text')));
-  meta.append(document.createTextNode(it.type==='image'?it.w+' × '+it.h+' · '+kb(it.size)+' · '+ago(it.ts):it.len.toLocaleString()+' characters · '+ago(it.ts)));
+  meta.append(el('span','badge',it.type==='image'?'Image':it.type==='files'?'Files':(it.tag||'Text')));
+  meta.append(document.createTextNode(it.type==='image'?it.w+' × '+it.h+' · '+kb(it.size)+' · '+ago(it.ts):it.type==='files'?it.count+(it.count>1?' files · ':' file · ')+ago(it.ts):it.len.toLocaleString()+' characters'+(it.rich?' · formatted':'')+' · '+ago(it.ts)));
   $('pvpin').textContent=it.pinned?'Unpin':'Pin';$('pvopen').style.display=it.type==='image'?'':'none';
-  PB.innerHTML='';PB.className=it.type==='image'?'':'text';PB.scrollTop=0;
-  if(it.type==='image'){const im=document.createElement('img');im.src=it.url;im.alt='';im.draggable=false;PB.append(im)}
+  PB.innerHTML='';PB.className=it.type==='image'?'':it.type==='files'?'files':'text';PB.scrollTop=0;
+  if(it.type==='files'){it.paths.forEach(p=>{const i=Math.max(p.lastIndexOf('\\'),p.lastIndexOf('/'));const d=el('div');d.textContent=p.slice(i+1);const f=el('small');f.textContent=p.slice(0,i+1);d.append(f);PB.append(d)});if(it.count>it.paths.length)PB.append(el('div','note','… and '+(it.count-it.paths.length)+' more'))}
+  else if(it.type==='image'){const im=document.createElement('img');im.src=it.url;im.alt='';im.draggable=false;PB.append(im)}
   else{PB.textContent=it.text;if(it.len>it.text.length){const d=await window.clip.detail(it.id);if(d&&pv&&data.items[sel]&&data.items[sel].id===it.id){PB.textContent=d.text;if(d.len>d.text.length)PB.append(el('div','note','… '+(d.len-d.text.length).toLocaleString()+' more characters (they are pasted too)'))}}}
 }
 function openPv(){if(!data.items[sel])return;pv=true;PV.classList.add('on');mark();showPv();fit()}
@@ -168,7 +182,7 @@ addEventListener('keydown',e=>{
     if(e.key==='Escape'||e.key===' '){closePv();e.preventDefault()}
     else if(e.key==='ArrowRight'||e.key==='ArrowDown'){step(1);e.preventDefault()}
     else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){step(-1);e.preventDefault()}
-    else if(e.key==='Enter'&&it){window.clip.pick(it.id,ctrl?'copy':e.shiftKey?'line':'paste');e.preventDefault()}
+    else if(e.key==='Enter'&&it){window.clip.pick(it.id,ctrl?'copy':e.shiftKey?'plain':'paste');e.preventDefault()}
     else if(ctrl&&e.key.toLowerCase()==='p'&&it){act('pin',it.id);e.preventDefault()}
     else if(e.key==='Delete'&&it){act('del',it.id);e.preventDefault()}
     return;
@@ -178,7 +192,7 @@ addEventListener('keydown',e=>{
   else if(e.key==='ArrowUp'){step(-1);e.preventDefault()}
   else if(e.key==='PageDown'){step(8);e.preventDefault()}
   else if(e.key==='PageUp'){step(-8);e.preventDefault()}
-  else if(e.key==='Enter'&&it){window.clip.pick(it.id,ctrl?'copy':e.shiftKey?'line':'paste');e.preventDefault()}
+  else if(e.key==='Enter'&&it){window.clip.pick(it.id,ctrl?'copy':e.shiftKey?'plain':'paste');e.preventDefault()}
   // Space previews when you are not in the middle of typing a search (Ctrl+Space always does).
   else if(e.key===' '&&it&&(ctrl||!Q.value)){openPv();e.preventDefault()}
   else if(e.key==='Tab'){const i=TABS.findIndex(t=>t[0]===filter);filter=TABS[(i+(e.shiftKey?TABS.length-1:1))%TABS.length][0];load();e.preventDefault()}

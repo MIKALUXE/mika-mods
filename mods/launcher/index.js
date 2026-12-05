@@ -19,7 +19,17 @@ function scanFolder(dir, out) {
 }
 
 exports.start = async (api, settings) => {
-  const { BrowserWindow, ipcMain, screen, globalShortcut, shell } = api.electron;
+  const { BrowserWindow, ipcMain, screen, globalShortcut, shell, app } = api.electron;
+  // The real icon of each app, file or folder, asked from Windows once and then remembered.
+  const icons = new Map();
+  const iconFor = async (p) => {
+    if (icons.has(p)) return icons.get(p);
+    let url = '';
+    try { if (app && app.getFileIcon) { const img = await app.getFileIcon(p, { size: 'normal' }); if (img && !img.isEmpty()) url = img.toDataURL(); } } catch (e) { /* no icon */ }
+    if (icons.size > 600) icons.clear();
+    icons.set(p, url);
+    return url;
+  };
   const warn = (m) => (api.warn || api.log)(m);
   const st = { api, handlers: [], index: [], usage: {} };
   S = st;
@@ -36,7 +46,7 @@ exports.start = async (api, settings) => {
   };
   build(); st.refresh = setInterval(build, 10 * 60 * 1000);
 
-  ipcMain.handle('launch:query', (_e, q) => {
+  ipcMain.handle('launch:query', async (_e, q) => {
     q = String(q || '').trim().toLowerCase();
     const items = [...st.index];
     try { for (const m of api.mods.list()) items.push({ kind: 'mod', name: (m.enabled ? 'Turn off ' : 'Turn on ') + m.name, path: m.id, enabled: m.enabled }); } catch (e) { /* none */ }
@@ -48,12 +58,14 @@ exports.start = async (api, settings) => {
       let k = 0; for (const c of n) if (c === q[k]) k++; return k === q.length ? 100 + u : -1;
     };
     const res = items.map((it) => ({ it, s: score(it) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s).slice(0, 8).map((x) => x.it);
-    if (/^(https?:\/\/|www\.)\S+$/i.test(q)) res.unshift({ kind: 'url', name: 'Open ' + q, path: q.startsWith('www') ? 'https://' + q : q });
-    return res;
+    const out = await Promise.all(res.map(async (it) => (it.kind === 'mod' ? it : { ...it, icon: await iconFor(it.path) })));
+    if (/^(https?:\/\/|www\.)\S+$/i.test(q)) out.unshift({ kind: 'url', name: 'Open ' + q, path: q.startsWith('www') ? 'https://' + q : q });
+    return out;
   });
   ipcMain.handle('launch:run', async (_e, it) => {
     if (!it || typeof it.path !== 'string') return;
     st.win.hide();
+    it = { kind: it.kind, name: String(it.name || ''), path: it.path, enabled: !!it.enabled };
     st.usage[it.path] = (st.usage[it.path] || 0) + 1;
     try { fs.writeFileSync(usageFile, JSON.stringify(st.usage)); } catch (e) { /* ignore */ }
     if (it.kind === 'mod') { it.enabled ? await api.mods.disable(it.path) : await api.mods.enable(it.path); }

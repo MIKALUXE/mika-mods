@@ -69,7 +69,7 @@ exports.start = async (api, settings) => {
     try { if (globalShortcut.register(key, fn)) st.keys.push(key); else warn(`Hotkey ${key} is taken by another app`); }
     catch (e) { warn('Hotkey is not valid: ' + key); }
   };
-  reg(settings.hotkey === undefined ? 'Alt+M' : settings.hotkey, async () => {
+  reg(settings.hotkey === undefined ? 'Control+Alt+M' : settings.hotkey, async () => {
     const r = await run(`[${NS}.Audio]::Toggle(1)`);
     if (/muted/.test(r)) toast(api, 'Microphone muted'); else if (/live/.test(r)) toast(api, 'Microphone on');
     else if (/none/.test(r)) toast(api, 'No microphone found'); else api.log('Mic toggle failed: ' + r.slice(0, 200));

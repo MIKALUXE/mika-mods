@@ -317,7 +317,8 @@ The mod should: `;
     else if (a.stage === 'error') body = `<div class="err">${esc(a.error)}</div><div class="mbtns"><button class="btn" data-act="addClose">Close</button></div>`;
     else if (a.stage === 'preview') { const p = a.preview; body = `<div class="pv"><div class="pvh"><b>${esc(p.name)}</b><span>v${esc(p.version)} · ${p.type === 'script' ? 'PowerShell script' : 'Node module'} · ${p.files} files</span></div>
       ${p.tagline ? `<p>${esc(p.tagline)}</p>` : ''}${p.runs ? `<p class="sm">Runs: ${esc(p.runs)}</p>` : ''}
-      <div class="eyebrow" style="margin-top:12px">It asks for</div><div class="perms">${(p.permissions.length ? p.permissions : ['Nothing listed. Check the code before you trust it.']).map((x) => `<span class="perm">${esc(x)}</span>`).join('')}</div>
+      <div class="eyebrow" style="margin-top:12px">It says it needs</div><div class="perms">${(p.permissions.length ? p.permissions : ['Nothing listed. Check the code before you trust it.']).map((x) => `<span class="perm">${esc(x)}</span>`).join('')}</div>
+      <div class="eyebrow" style="margin-top:14px">From its code, it can</div><div class="perms">${((p.abilities || []).length ? p.abilities : ['Nothing powerful found in its code']).map((x) => `<span class="perm ${(p.abilities || []).length ? 'strong' : ''}">${esc(x)}</span>`).join('')}</div>
       ${p.replacing ? `<p class="sm">This replaces your version ${esc(p.replacing)}.</p>` : ''}</div>
       <div class="warn">⚠ This mod runs code on your PC with your permissions.</div>
       <div class="mbtns"><button class="btn" data-act="addClose">Cancel</button><button class="btn primary" data-act="addConfirm">Add mod</button></div>`; }

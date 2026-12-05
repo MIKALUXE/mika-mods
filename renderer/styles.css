@@ -284,3 +284,5 @@ input.search { width: 320px; height: 44px; padding: 0 16px; border-radius: 10px;
   .split { flex-direction: column; } .mod-list { width: 100%; } .detail { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+.perm.strong { color: var(--warn-text); border-color: var(--warn-line); background: var(--warn-bg); }
+#addmod .modal { max-height: calc(100vh - 40px); overflow-y: auto; }

@@ -9,7 +9,7 @@
   "type": "module",
   "entry": "index.js",
   "bullets": [
-    "Opens apps, folders and files as you type",
+    "Opens apps, folders and files as you type, each with its own icon",
     "Turns your other mods on or off from the same box",
     "Remembers what you open most"
   ],
@@ -37,5 +37,5 @@
       "default": ""
     }
   ],
-  "changes": "Each app is listed once, uninstallers are hidden, and it tells you when its hotkey is taken."
+  "changes": "Shows the real icon of every app, file and folder. Each app is listed once, uninstallers are hidden, and it tells you when its hotkey is taken."
 }

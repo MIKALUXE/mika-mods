@@ -5,7 +5,7 @@
   "tag": "Screenshots",
   "tagline": "A small floating button for screenshots: drag a region, grab a window, or the full screen.",
   "runs": "Always on top",
-  "hotkey": "Ctrl+Shift+S",
+  "hotkey": "Ctrl + Alt + S",
   "type": "module",
   "entry": "index.js",
   "bullets": [
@@ -45,7 +45,7 @@
       "id": "hotkey",
       "label": "Region hotkey",
       "type": "hotkey",
-      "default": "CommandOrControl+Shift+S"
+      "default": "Control+Alt+S"
     },
     {
       "id": "saveFolder",
@@ -76,5 +76,5 @@
       "default": true
     }
   ],
-  "changes": "Captures the screen your mouse is on (not only the main one), the button no longer blocks clicks around it and never appears in full-screen captures."
+  "changes": "Captures the screen your mouse is on (not only the main one), the button no longer blocks clicks around it and never appears in full-screen captures. The default hotkey is now Ctrl + Alt + S, so \"Save as\" works in other apps again."
 }

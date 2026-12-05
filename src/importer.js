@@ -53,6 +53,27 @@ function validate(root, bundledIds) {
   return { m, files, bytes };
 }
 
+// A plain reading of the mod's code: which powerful things it reaches for.
+// It is a guide for the person adding the mod, not a guarantee (code can hide what it does).
+const ABILITIES = [
+  ['Run other programs and commands', /child_process|\bspawn\(|\bexec(File|Sync)?\(|Start-Process|Invoke-Expression|powershell(\.exe)?|cmd\.exe|shell\.openPath/i],
+  ['Use the internet', /net\.fetch|\bfetch\(|https?\.request|XMLHttpRequest|WebSocket|Invoke-WebRequest|Invoke-RestMethod|WebClient|shell\.openExternal/i],
+  ['Read, change or delete your files', /require\(['"](node:)?fs['"]\)|Remove-Item|Set-Content|Out-File|Move-Item|Copy-Item|Get-ChildItem/i],
+  ['See what you type or press', /SetWindowsHookEx|GetAsyncKeyState|globalShortcut/i],
+  ['Read or change the clipboard', /clipboard|Get-Clipboard|Set-Clipboard/i],
+  ['See your screen', /desktopCapturer|CopyFromScreen|BitBlt/i],
+  ['Change Windows settings or start with Windows', /HKCU|HKLM|reg(\.exe)? add|Set-ItemProperty|setLoginItemSettings|schtasks|New-ScheduledTask/i],
+  ['Turn the computer off or restart it', /shutdown(\.exe)?\b|Stop-Computer|Restart-Computer/i]
+];
+function abilities(root, files) {
+  let code = '';
+  for (const f of files) {
+    if (!/\.(js|cjs|mjs|ps1|psm1|bat|cmd|html?|vbs)$/i.test(f)) continue;
+    try { const st = fs.statSync(path.join(root, f)); if (st.size <= 2 * 1024 * 1024) code += fs.readFileSync(path.join(root, f), 'utf8') + '\n'; } catch { /* unreadable */ }
+  }
+  return ABILITIES.filter(([, re]) => re.test(code)).map(([label]) => label);
+}
+
 async function ghFetch(url, token) {
   const headers = { 'User-Agent': 'MIKA-Mods', Accept: 'application/vnd.github+json' };
   if (token) headers.Authorization = `token ${token}`;
@@ -128,6 +149,7 @@ class Importer {
       token, id: m.id, name: m.name, version: m.version, type: m.type, tagline: m.tagline || '',
       permissions: m.permissions || [], runs: m.runs || '', files: files.length,
       replacing: existing ? existing.version : null,
+      abilities: abilities(root, files),
       runsCode: true
     };
   }

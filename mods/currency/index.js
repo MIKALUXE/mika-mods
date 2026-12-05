@@ -55,7 +55,7 @@ exports.start = async (api, settings) => {
     st.win.webContents.send('cur:open'); st.win.show(); st.win.focus();
   };
   {
-    const key = settings.hotkey === undefined ? 'Alt+C' : settings.hotkey;
+    const key = settings.hotkey === undefined ? 'Control+Alt+X' : settings.hotkey;
     if (key) {
       try { if (globalShortcut.register(key, open)) st.hotkey = key; else warn(`Hotkey ${key} is taken by another app`); }
       catch (e) { warn('Hotkey is not valid: ' + key); }

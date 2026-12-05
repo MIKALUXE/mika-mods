@@ -30,7 +30,7 @@ exports.start = async (api, settings) => {
     st.win.setPosition(Math.round(wa.x + wa.width - 580), Math.round(wa.y + 60));
     st.win.webContents.send('notes:open'); st.win.show(); st.win.focus();
   };
-  const key = settings.hotkey === undefined ? 'Alt+N' : settings.hotkey;
+  const key = settings.hotkey === undefined ? 'Control+Alt+N' : settings.hotkey;
   if (key) {
     try { if (globalShortcut.register(key, open)) st.hotkey = key; else warn(`Hotkey ${key} is taken by another app`); }
     catch (e) { warn('Hotkey is not valid: ' + key); }

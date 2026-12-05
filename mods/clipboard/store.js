@@ -1,7 +1,8 @@
 'use strict';
 // Clipboard history store. Pure Node (no Electron) so it can be unit-tested.
-// Items are kept newest first. Text lives in history.json, images live as PNG files
-// next to it. Pinned items are never evicted by limits or "Clear unpinned".
+// Items are kept newest first. Text, formatting and file lists live in history.json, images live
+// as PNG files next to it. Pinned items are never evicted by limits or "Clear unpinned".
+// codec (optional): { encode(string) -> Buffer, decode(Buffer) -> string } encrypts history.json.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -19,7 +20,8 @@ function classify(text) {
 }
 
 class HistoryStore {
-  constructor({ dir, persist = true, now = Date.now } = {}) {
+  constructor({ dir, persist = true, now = Date.now, codec = null } = {}) {
+    this.codec = codec;
     this.dir = dir;
     this.imgDir = path.join(dir, 'images');
     this.file = path.join(dir, 'history.json');
@@ -34,13 +36,27 @@ class HistoryStore {
     fs.mkdirSync(this.imgDir, { recursive: true });
     if (!this.persist) { this.wipe(); return; }
     try {
-      const data = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+      const data = this._read();
       const list = Array.isArray(data) ? data : data.items;
       // v1 stored a plain array of strings.
       this.items = (list || []).map((x, i) => (typeof x === 'string'
-        ? this._textItem(x, this.now() - i) : x)).filter((x) => x && x.id && (x.type === 'text' || x.type === 'image'));
-      this.items = this.items.filter((x) => x.type === 'text' || fs.existsSync(this.imgPath(x.id)));
+        ? this._textItem(x, this.now() - i) : x)).filter((x) => x && x.id && (x.type === 'text' || x.type === 'image' || x.type === 'files'));
+      this.items = this.items.filter((x) => x.type !== 'image' || fs.existsSync(this.imgPath(x.id)));
     } catch (e) { this.items = []; }
+  }
+
+  // The file is either plain JSON (older versions, or encryption off) or encrypted.
+  _read() {
+    const raw = fs.readFileSync(this.file);
+    try { return JSON.parse(raw.toString('utf8')); }
+    catch (e) { if (!this.codec) throw e; return JSON.parse(this.codec.decode(raw)); }
+  }
+
+  setCodec(codec) {
+    if (!!codec === !!this.codec) { this.codec = codec; return; }
+    this.codec = codec;
+    this._dirty = true;
+    this.save();
   }
 
   wipe() {
@@ -73,11 +89,29 @@ class HistoryStore {
     return item;
   }
 
-  addText(text) {
+  // html (optional): the same text with its formatting, as copied from a browser, Word or Excel.
+  addText(text, html) {
     const hash = this._hash(text);
     const dup = this.items.find((x) => x.type === 'text' && x.hash === hash);
-    if (dup) return this._bump(dup);
+    if (dup) {
+      if (html) { dup.html = html; dup.size = Buffer.byteLength(text) + Buffer.byteLength(html); } else { delete dup.html; dup.size = Buffer.byteLength(text); }
+      return this._bump(dup);
+    }
     const item = this._textItem(text, this.now());
+    if (html) { item.html = html; item.size += Buffer.byteLength(html); }
+    this.items.unshift(item);
+    this._touch();
+    return item;
+  }
+
+  // Files copied in File Explorer: the list of paths is remembered, not the files themselves.
+  addFiles(paths) {
+    const list = [...new Set((paths || []).map((p) => String(p).trim()).filter(Boolean))].slice(0, 500);
+    if (!list.length) return null;
+    const hash = this._hash(list.join('\n'));
+    const dup = this.items.find((x) => x.type === 'files' && x.hash === hash);
+    if (dup) return this._bump(dup);
+    const item = { id: this._id(), type: 'files', paths: list, hash, ts: this.now(), pinned: false, size: Buffer.byteLength(list.join('\n')) };
     this.items.unshift(item);
     this._touch();
     return item;
@@ -156,16 +190,17 @@ class HistoryStore {
     return doomed.length;
   }
 
-  // filter: all | text | image | link | pinned. Query: every word must match (case-insensitive).
+  // filter: all | text | image | files | link | pinned. Query: every word must match (case-insensitive).
   query(q = '', filter = 'all', limit = 300) {
     const words = String(q).toLowerCase().split(/\s+/).filter(Boolean);
     const match = (it) => {
       if (filter === 'text' && it.type !== 'text') return false;
       if (filter === 'image' && it.type !== 'image') return false;
+      if (filter === 'files' && it.type !== 'files') return false;
       if (filter === 'link' && it.tag !== 'link') return false;
       if (filter === 'pinned' && !it.pinned) return false;
       if (!words.length) return true;
-      const hay = it.type === 'text' ? it.text.toLowerCase() : `image ${it.w}x${it.h} png screenshot`;
+      const hay = it.type === 'text' ? it.text.toLowerCase() : it.type === 'files' ? ('file ' + it.paths.join(' ')).toLowerCase() : `image ${it.w}x${it.h} png screenshot`;
       return words.every((w) => hay.includes(w));
     };
     const hits = this.items.filter(match);
@@ -174,9 +209,9 @@ class HistoryStore {
   }
 
   counts() {
-    const c = { all: this.items.length, text: 0, image: 0, link: 0, pinned: 0 };
+    const c = { all: this.items.length, text: 0, image: 0, files: 0, link: 0, pinned: 0 };
     for (const it of this.items) {
-      if (it.type === 'text') c.text++; else c.image++;
+      if (it.type === 'text') c.text++; else if (it.type === 'files') c.files++; else c.image++;
       if (it.tag === 'link') c.link++;
       if (it.pinned) c.pinned++;
     }
@@ -198,7 +233,8 @@ class HistoryStore {
     try {
       fs.mkdirSync(this.dir, { recursive: true });
       const tmp = this.file + '.tmp';
-      fs.writeFileSync(tmp, JSON.stringify({ v: 2, items: this.items }));
+      const json = JSON.stringify({ v: 3, items: this.items });
+      fs.writeFileSync(tmp, this.codec ? this.codec.encode(json) : json);
       fs.renameSync(tmp, this.file);
       this._dirty = false;
     } catch (e) { /* ignore, retried on next change */ }

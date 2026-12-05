@@ -6,6 +6,8 @@ Windows app that manages small productivity mods: library, per-mod settings, saf
 Download `MIKA-Mods-Setup-x.y.z.exe` from the latest GitHub Release and run it.
 Windows SmartScreen may warn because the installer is not code-signed: choose "More info", then "Run anyway".
 
+To sign it: buy a Windows code-signing certificate, then add two repository secrets, `WIN_CSC_LINK` (the `.pfx` file as base64) and `WIN_CSC_KEY_PASSWORD`. The release workflow signs the installer automatically when they exist.
+
 ## Run from source
 ```
 npm install

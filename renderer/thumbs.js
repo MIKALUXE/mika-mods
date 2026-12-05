@@ -42,7 +42,7 @@
     + `<div style="position:absolute;left:104px;top:26px;width:122px;height:106px;border-radius:10px;background:#20242d;border:1px solid #ffb84d;box-shadow:0 10px 24px rgba(0,0,0,.5);animation:pop 4s infinite">`
     + box(8, 8, 106, 14, '#14171d', 'border-radius:7px') + box(8, 28, 106, 22, 'rgba(255,184,77,.24)', 'border-radius:6px;animation:hiMove 4s infinite;transform:none')
     + [0, 1, 2].map((i) => line(16, 35 + i * 26, [70, 86, 56][i], i === 1 ? '#ffb84d' : '#454b57')).join('') + `</div>`
-    + key(24, 124, 'CTRL+SHIFT+V', '#ffb84d');
+    + key(24, 124, 'ALT+V', '#ffb84d');
 
   T.currency = box(0, 0, 240, 150, '#14171d') + box(20, 18, 200, 36, '#1f232c', 'border-radius:10px;border:1px solid #e9c46a')
     + txt(32, 26, '250', '#e8eaee', 18) + txt(76, 31, 'USD', '#e9c46a', 12)
