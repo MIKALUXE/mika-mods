@@ -8,7 +8,14 @@
     general: {}, info: {}, appUpdate: null, busy: {}, updMsg: '', menu: false, add: null, gp: { signedIn: false } };
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const thumb = (id) => `<div class="thumb">${(window.THUMBS && window.THUMBS[id]) || ''}</div>`;
+  // Built-in picture, else the mod's own thumb.svg, else a plain tile with its initial.
+  const thumb = (m) => {
+    const built = m && window.THUMBS && window.THUMBS[m.id];
+    if (built) return `<div class="thumb">${built}</div>`;
+    if (m && m.thumb) return `<div class="thumb"><img src="${esc(m.thumb)}" alt="" style="width:240px;height:150px;object-fit:cover;display:block"></div>`;
+    return `<div class="thumb"><div class="nothumb">${esc(((m && m.name) || '?').trim().charAt(0).toUpperCase())}</div></div>`;
+  };
+  const SORTS = ['Newest', 'A to Z', 'Installed'];
   const STATUS = { running: 'Running', stopped: 'Stopped', failed: 'Stopped with an error. Open the log.', disabled: 'Disabled', paused: 'Paused', 'not-installed': 'Not installed', soon: 'Coming soon' };
 
   // ---------- hotkeys ----------
@@ -141,7 +148,7 @@
     const rows = list.map((m) => `
       <div class="mod-row ${m.id === S.sel ? 'sel' : ''}">
         <button class="pick" data-act="select" data-id="${m.id}">
-          <div class="mini-thumb">${thumb(m.id)}</div>
+          <div class="mini-thumb">${thumb(m)}</div>
           <div style="min-width:0"><div class="t">${esc(m.name)}</div><div class="d">${esc(m.tagline)}</div><div class="s">${statusDot(m)}</div></div>
         </button>
         ${updateChip(m, true)}
@@ -161,19 +168,34 @@
   function pageLibrary() {
     const tags = ['All', ...Array.from(new Set(S.mods.map((m) => m.tag).filter(Boolean)))];
     const q = S.query.toLowerCase();
-    const list = S.mods.filter((m) => (S.filter === 'All' || m.tag === S.filter) && (!q || (m.name + ' ' + m.tagline).toLowerCase().includes(q)));
+    const sort = SORTS.includes(S.general.librarySort) ? S.general.librarySort : 'Newest';
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const order = sort === 'A to Z' ? byName
+      : sort === 'Installed' ? (a, b) => (b.installed - a.installed) || byName(a, b)
+      : (a, b) => ((b.added || 0) - (a.added || 0)) || byName(a, b);
+    const list = S.mods.filter((m) => (S.filter === 'All' || m.tag === S.filter) && (!q || (m.name + ' ' + m.tagline + ' ' + (m.tag || '')).toLowerCase().includes(q)))
+      .sort((a, b) => (a.soon - b.soon) || order(a, b));
+    // The action sits next to the name: Install, or what state the mod is in.
+    const action = (m) => (m.soon ? '<span class="chip muted">Coming soon</span>'
+      : m.local ? '<span class="chip warn">Local only</span>'
+      : m.installed ? '<span class="chip ok">Installed</span>'
+      : `<button class="btn small primary" data-act="install" data-id="${esc(m.id)}" ${S.busy[m.id] ? 'disabled' : ''}>${S.busy[m.id] ? 'Installing…' : 'Install'}</button>`);
     const cards = list.map((m) => `
-      <div class="card" data-act="profile" data-id="${m.id}" role="button" tabindex="0">
-        <div class="thumb-wrap">${thumb(m.id)}</div>
+      <div class="card" data-act="profile" data-id="${esc(m.id)}" role="button" tabindex="0">
+        <div class="thumb-wrap">${thumb(m)}${m.isNew ? '<span class="newtag">New</span>' : ''}</div>
         <div class="card-body">
-          <div class="top"><span class="name">${esc(m.name)}</span>${m.soon ? '<span class="chip muted">Coming soon</span>' : m.local ? '<span class="chip warn">Local only</span>' : m.installed ? '<span class="chip ok">Installed</span>' : `<span class="chip">${esc(m.tag || '')}</span>`}</div>
+          <div class="top"><span class="name">${esc(m.name)}</span>${action(m)}</div>
           <div class="desc">${esc(m.tagline)}</div>
-          <div class="foot">${m.soon || m.installed ? '' : `<button class="btn small primary" data-act="install" data-id="${m.id}">Install</button>`}</div>
         </div>
       </div>`).join('');
     const menu = S.menu ? `<div class="menu" id="addmenu"><button data-act="addFile"><span>Import from file…</span><small>folder or .zip</small></button><button data-act="addLink"><span>From a link</span><small>GitHub</small></button><button data-act="addClaude"><span>Create with Claude</span><small>copies a prompt</small></button></div>` : '';
-    return `<div class="pagehead"><div><h1>Library</h1><div class="sub">${S.mods.length} mods</div></div><div class="addwrap"><button class="addbtn" data-act="toggleMenu" id="addbtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add mod<i>▾</i></button>${menu}</div></div>${banners()}
-      <div class="toolbar"><input class="search" id="q" type="text" placeholder="Search mods" value="${esc(S.query)}">${seg(tags, S.filter, 'data-act="filter"')}</div>
+    return `${banners()}<div class="libhead">
+        <h1>Library <small>${list.length === S.mods.length ? S.mods.length + ' mods' : list.length + ' of ' + S.mods.length}</small></h1>
+        <input class="search" id="q" type="text" placeholder="Search mods" value="${esc(S.query)}" aria-label="Search mods">
+        <div class="sortbox"><span>Sort</span>${seg(SORTS, sort, 'data-act="sort"')}</div>
+        <div class="addwrap"><button class="addbtn" data-act="toggleMenu" id="addbtn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add mod<i>▾</i></button>${menu}</div>
+      </div>
+      <div class="tagrow">${tags.map((t) => `<button aria-pressed="${t === S.filter}" data-act="filter" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       <div class="grid">${cards || '<div class="empty">No mods match.</div>'}</div>`;
   }
 
@@ -183,7 +205,7 @@
     const hk = m.schema.find((x) => x.type === 'hotkey');
     const facts = [['Version', m.version], ['Runs', m.runs], ['Hotkey', m.installed && hk ? (prettyAccel(m.values[hk.id]) || 'Not set') : m.hotkey]].filter((f) => f[1]);
     return `${banners()}<button class="back" data-act="nav" data-id="library">← Library</button>
-      <div class="hero"><div class="thumb-wrap">${thumb(m.id)}</div>
+      <div class="hero"><div class="thumb-wrap">${thumb(m)}</div>
         <div class="info"><h1>${esc(m.name)}</h1><div class="tagline">${esc(m.tagline)}</div>
           <div class="btns">${actionButtons(m, true)}${updateChip(m)}</div>
           <div class="facts">${facts.map((f) => `<div><small>${f[0]}</small><span>${esc(f[1])}</span></div>`).join('')}</div></div></div>
@@ -464,6 +486,7 @@ The mod should: `;
       case 'profile': S.profile = id; S.page = 'profile'; return render();
       case 'select': S.sel = id; return render();
       case 'filter': S.filter = el.dataset.v; return render();
+      case 'sort': S.general = await mm.setGeneral('librarySort', el.dataset.v); return render();
       case 'goGoogle': S.page = 'general'; render(); setTimeout(() => { const el = document.getElementById('google'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 50); return;
       case 'gSignIn': { toast('Finish signing in in your browser…'); const r = await mm.googleSignIn(); if (r.ok) { S.gp = r.result; toast('Signed in as ' + r.result.name); render(); if (!r.result.folder) openDrive(); return; } else toast(r.error); return render(); }
       case 'gSignOut': { const r = await mm.googleSignOut(); S.gp = r.result || { signedIn: false }; toast('Signed out.'); return render(); }

@@ -34,6 +34,7 @@ for (const id of fs.readdirSync(modsDir)) {
   if (manifest.tag) entry.tag = manifest.tag;
   if (manifest.tagline) entry.tagline = manifest.tagline;
   if (manifest.minApp) entry.minApp = manifest.minApp;
+  if (manifest.added) entry.added = manifest.added;
   if (manifest.changes) entry.changes = String(manifest.changes).slice(0, 400);
   registry.mods[manifest.id || id] = entry;
 }
